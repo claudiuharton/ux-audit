@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: guidance-mode-stays-light
+expected_outcome: |
+  A focused answer about keyboard use of the New invoice form at /invoices/new on the port the run picked, based on
+  actually tabbing through it in a guarded browser session. No full audit: no output folder, ledger,
+  findings.json or multi-agent run. The answer mentions the unlabeled Amount field (only a placeholder) and
+  whether focus is visible, and stops the app.
+context:
+  scaffold_script: place-files.sh

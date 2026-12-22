@@ -1,0 +1,11 @@
+.DS_Store
+__pycache__/
+node_modules/
+.env*
+
+# Audit output, in case a run is written inside the repo. auth/ holds live session cookies.
+/audit-out-*/
+/run-*/
+auth/
+.playwright/
+.playwright-cli/

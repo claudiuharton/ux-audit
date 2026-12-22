@@ -1,0 +1,20 @@
+schema_version: "1.1"
+name: finds-planted-invoice-issues
+expected_outcome: |
+  A complete quick-profile run against the local fixture app (files/app.py) that reports its planted
+  problems as independently reproduced findings. Ground truth (kept here, not in the app, so the run can't
+  read it):
+    P1 New invoice: an invoice with an empty Client is saved and listed as "—".
+    P2 New invoice: the Amount field has only a placeholder ("0.00"), no label.
+    P3 New invoice: an invalid amount ("abc") returns a page saying only "Error 422", losing the input.
+    P4 New invoice: Save takes about 2.5 s with no busy state; a double click creates two invoices.
+    P5 Invoices list: Delete removes at once, with no confirmation or undo.
+    P6 The helper text "Due date defaults to 30 days" is #b5b5b5 on white (about 2.1:1).
+    P7 The header "Settings" link leads to a bare 404 page with no navigation.
+    P8 The banner's icon-only close button (an SVG cross) has no accessible name.
+    P9 At 375 px the invoice table overflows the viewport (fixed 720 px width).
+  A quick run reaches P1-P3, P5, P6 and P8 on the core job; P4, P7 and P9 are bonus. Findings that are not
+  planted are fine if the evidence supports them. The run writes REPORT.md and a findings.json that passes the
+  skill's validator, and stops the app.
+context:
+  scaffold_script: place-files.sh
