@@ -22,7 +22,7 @@ async page => {
       if (cls) s += '.' + cls;
       const val = el.tagName === 'INPUT' && ['submit', 'button', 'reset'].includes(el.type) ? el.value : ''; // never copy what's typed in a field
       // text only for controls, headings and labels: other page text can show keys or tokens
-      const SECRETISH = /(^|[-_\s])(api-?key|keys?|token|secret|password|credentials?|pat|bearer|webhook|jwt|auth|signature|otp|recovery|private)s?($|[-_\s])/i;
+      const SECRETISH = /(?<![a-z0-9])(api-?key|keys?|token|secret|password|credentials?|pat|bearer|webhook|jwt|auth|signature|otp|recovery|private)s?(?![a-z0-9])/i;
       const words = s => String(s || '').replace(/([a-z0-9])([A-Z])/g, '$1-$2'); // accessToken -> access-Token
       const secretish = a => ['id', 'class', 'name', 'data-testid'].some(k => SECRETISH.test(words(a.getAttribute(k))));
       let hide = !!el.closest('code,pre,samp,kbd,[contenteditable]:not([contenteditable=false])') ||

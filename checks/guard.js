@@ -27,6 +27,8 @@
 // - routed request bodies are slower (a 20 MB upload takes about 4x as long), so upload times aren't measured;
 // - a popup a script opens blank and writes itself (window.open('') then document.write, e.g. a print view) may not
 //   load its stylesheets and images; never report that as an app finding;
+// - an app that sends Referrer-Policy: no-referrer can't submit its own classic forms while another site's iframe, a
+//   data: frame or a blank popup is open: their posts look the same, so all are blocked;
 // - it needs a normal (not --persistent / --profile) browser, and stops with an error otherwise.
 async page => {
   const ALLOWED = [], BLOCKED = []; // the parent fills both lists; an empty ALLOWED stops the guard
@@ -42,6 +44,10 @@ async page => {
   const browser = ctx.browser();
   if (!browser) throw new Error('ux-audit guard: no browser object (persistent profile?), so requests are unchecked');
   const b = await browser.newBrowserCDPSession();
+  // The address a frame acts for. about:blank and srcdoc frames act for the nearest ancestor with an address, and a
+  // blob: frame for the site inside its address. A data: frame acts for no site: a hostile frame can redirect to one.
+  const owner = f => { while (!/^(https?|blob|data):/.test(f.url()) && f.parentFrame()) f = f.parentFrame(); return f.url().replace(/^blob:/, ''); };
+  const foreignFrame = () => ctx.pages().some(p => p.frames().some(f => !allow(owner(f))));
   const tabs = new Set(); // a tab's main frame id is its target id
   b.on('Target.targetCreated', ({ targetInfo: t }) => { if (t.type === 'page') tabs.add(t.targetId); });
   b.on('Fetch.requestPaused', e => {
@@ -50,9 +56,11 @@ async page => {
     const m = e.request.hasPostData && SAFE.includes(e.request.method) ? 'BODY' : e.request.method, mainNav = e.resourceType === 'Document' && tabs.has(e.frameId);
     if (e.responseStatusCode === undefined && !e.responseErrorReason) { // request stage
       if (blocked(e.request.url) || ((mainNav || !SAFE.includes(m)) && !allow(e.request.url))) return fail();
-      // A form another site's iframe posts to a new tab or the top window: no parent frame, but its Origin is foreign.
+      // A form another site's iframe posts to a new tab or the top window: no parent frame, but its Origin is foreign
+      // or "null". Under Referrer-Policy: no-referrer the app's own posts say "null" too, so those pass only while every
+      // open tab and frame is the app's.
       const origin = Object.entries(e.request.headers || {}).find(([k]) => k.toLowerCase() === 'origin');
-      if (!SAFE.includes(m) && origin && (origin[1] === 'null' ? e.resourceType === 'Document' && tabs.has(e.frameId) : !allow(origin[1]))) return fail();
+      if (!SAFE.includes(m) && origin && (origin[1] === 'null' ? mainNav && (e.request.referrerPolicy !== 'no-referrer' || foreignFrame()) : !allow(origin[1]))) return fail();
       return go();
     }
     const s = e.responseStatusCode, loc = (e.responseHeaders || []).find(h => h.name.toLowerCase() === 'location');
@@ -79,14 +87,12 @@ async page => {
   const warm = `https://${ALLOWED[0]}${WARM}`;
   const watch = p => { if (p.__uxGuard) return; p.__uxGuard = true; p.on('framenavigated', f => { if (!f.parentFrame() && /^https?:/.test(f.url()) && !allow(f.url())) p.goto(warm).catch(() => {}); }); };
   ctx.pages().forEach(watch); ctx.on('page', watch);
-  // about:blank, srcdoc and blob: frames belong to the nearest ancestor with a web address.
-  const owner = f => { while (f && !/^https?:/.test(f.url()) && f.parentFrame()) f = f.parentFrame(); return f; };
   const handle = async route => {
     const q = route.request();
     if (allow(q.url()) && new URL(q.url()).pathname === WARM) return route.fulfill({ contentType: 'text/html', body: '<title>blank</title>' });
     let frame = null; try { frame = q.frame(); } catch {} // a brand-new popup has no frame yet
     // Another site's iframe may not write at all, even to the app host (cross-site writes with the user's cookies).
-    if (!SAFE.includes(q.method()) && frame && frame.parentFrame() && !allow(owner(frame).url())) return route.abort('blockedbyclient');
+    if (!SAFE.includes(q.method()) && frame && frame.parentFrame() && !allow(owner(frame))) return route.abort('blockedbyclient');
     return route.continue();
   };
   await ctx.route(() => true, route => handle(route).catch(() => route.abort('blockedbyclient').catch(() => {})));

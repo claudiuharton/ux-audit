@@ -304,4 +304,30 @@ fs.rmSync(run, { recursive: true, force: true });
   assert.match(run().out.join(' '), /not linked from any ledger unit/);
   fs.rmSync(d, { recursive: true, force: true });
 }
-console.log('validate.test.cjs: all passed');
+{ // a11y-scan.js never copies a label that may hold a secret, whatever punctuation surrounds the word
+  const SECRETISH = eval(fs.readFileSync(path.join(__dirname, 'checks/a11y-scan.js'), 'utf8').match(/const SECRETISH = (.+);/)[1]);
+  for (const s of ['Password: hunter2', '[Token] tango9', 'API key (live)', 'access_token']) assert.ok(SECRETISH.test(s), s);
+  for (const s of ['Keyboard: shortcuts', 'Patient: Ana', 'Author: Ana']) assert.ok(!SECRETISH.test(s), s);
+}
+(async () => { // guard.js: which form posts to the app get through (a stub stands in for Chrome)
+  const guard = eval(fs.readFileSync(path.join(__dirname, 'checks/guard.js'), 'utf8').replace('ALLOWED = []', "ALLOWED = ['localhost:3000']"));
+  const passes = async (origin, referrerPolicy, iframe) => {
+    const on = {}, sent = [], app = () => 'http://localhost:3000/form';
+    const cdp = { on: (name, f) => { on[name] = f; }, send: async method => { sent.push(method); } };
+    const ctx = { browser: () => ({ newBrowserCDPSession: async () => cdp }), pages: () => [tab], on() {}, addInitScript() {}, route() {}, routeWebSocket() {} };
+    const top = { url: app, parentFrame: () => null };
+    const tab = { url: app, context: () => ctx, on() {}, frames: () => iframe ? [top, { url: () => iframe, parentFrame: () => top }] : [top] };
+    await guard(tab);
+    on['Target.targetCreated']({ targetInfo: { type: 'page', targetId: 'T' } });
+    on['Fetch.requestPaused']({ requestId: 'r', frameId: 'T', resourceType: 'Document', request: { method: 'POST', url: 'http://localhost:3000/save', headers: { Origin: origin }, referrerPolicy } });
+    return sent.at(-1) === 'Fetch.continueRequest';
+  };
+  assert.ok(await passes('http://localhost:3000'), "the app's own form");
+  assert.ok(await passes('null', 'no-referrer'), "the app's own form under Referrer-Policy: no-referrer");
+  assert.ok(await passes('null', 'no-referrer', 'http://localhost:3000/help'), "the same with the app's own iframe open");
+  assert.ok(await passes('null', 'no-referrer', 'blob:http://localhost:3000/1'), "the same with the app's own preview open");
+  for (const u of ['https://evil.test/', 'blob:https://evil.test/1', 'data:text/html,x']) assert.ok(!await passes('null', 'no-referrer', u), `${u} could be the sender`);
+  assert.ok(!await passes('null', 'strict-origin-when-cross-origin'), 'a sandboxed iframe');
+  assert.ok(!await passes('https://evil.test'), "another site's form");
+  console.log('validate.test.cjs: all passed');
+})().catch(e => { console.error(e); process.exit(1); });
