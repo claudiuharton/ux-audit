@@ -26,23 +26,24 @@ anything outside its own folder. The candidates are written to `<output-dir>/ver
 **only after** the verifier replies `BLIND-DONE`, so they can't leak early; other agents' logs are on disk, so
 the instruction matters too. Then the parent continues the same agent with SendMessage, sending Step 2. If the
 harness can't continue an agent (no SendMessage), send a NEW agent under the same agent ID whose prompt is
-the Step 1 text (header, SETUP, RULES, SCREEN IDS and STEP LOG blocks, marked "already run: do not repeat the
+the Step 1 text (header, SETUP, LOOK FIRST, RULES, SCREEN IDS and STEP LOG blocks, marked "already run: do not repeat the
 jobs") followed by Step 2: it reuses the still-open session by passing the same
 `-s=ux-<run-tag>-<agent-id>` (never the `attach` command) and reads that
 verifier's `steps.jsonl` as its own blind run. If the session is gone, it opens a fresh one with the lens SETUP (guard first). The input file
 holds each candidate's fingerprint, title, domain, heuristic, wcag, screen, element, journey, expected,
 observed, effect, needs_fresh_state, conditions, evidence paths, root cause, `found_by` and, for a regression check, `prior`. It leaves out the finders' fix
-hints.
+hints. It also gives each job's end state, so the verifier can tell a job that failed from one that only looked unfinished.
 
 #### Verifier prompt, Step 1 (the first message)
 
 ```text
 You are {{agent-id}}, an independent verifier in a usability audit.
 STEP 1: BLIND RUN. Do these jobs yourself as the {{lens}} lens: {{lens row from JOURNEYS.md}}.
-Jobs (ID, end state, stop point): {{job list}}
-Use exactly the lens agent's SETUP, RULES, SCREEN IDS and STEP LOG instructions, copied below, with your own
-agent ID, folder ({{agent-dir}}) and auth file ({{auth file}}; a parity verifier gets both the `-a` and `-b` files).
-{{SETUP, RULES, SCREEN IDS and STEP LOG blocks from the lens prompt, filled in for this verifier}}
+JOBS, in order (ID, situation, stop point, step limit{{expert and parity: , shortest path}}):
+{{the lens agent's JOBS lines, word for word, so without the end states}}
+Use exactly the lens agent's instructions, copied below, with your own agent ID, folder ({{agent-dir}}) and auth file ({{auth file}}; a parity verifier gets both the `-a` and `-b` files).
+{{SETUP, LOOK FIRST (if that lens has it), RULES, SCREEN IDS and STEP LOG blocks from the lens prompt, filled in for
+this verifier, with that lens's limits}}
 During this step read nothing outside {{agent-dir}} (state-load the auth file, never open it; the guard and scan scripts excepted): not screens.md, the ledger, or other
 agents' folders. Keep your browser session OPEN. When every job is done, reply with exactly: BLIND-DONE
 ```

@@ -77,7 +77,7 @@ records the rest as `out_of_scope`. `quick` and scoped runs must present themsel
 
 ### The plan needs a yes
 
-At the end of Phase 1, show the user the jobs and stop points, roles, lenses, auditors, the planned agent
+At the end of Phase 1, show the user the jobs with their situations and stop points, roles, lenses, auditors, the planned agent
 count against the cap, whether local uses only test services (otherwise it gets no writes, like staging), and the staging writes you'd like (default: none).
 Close any session you still have open (`ux-<run-tag>-recon` included), then **wait for their yes** before Phase 2. If the request already approved the plan in advance ("don't wait for
 me"), write the plan to `PLAN.md`, take the defaults for anything it didn't settle (no staging writes, no writes on local unless the user said it uses test services; with no one to log in, run logged out, mark

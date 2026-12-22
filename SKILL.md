@@ -18,8 +18,8 @@ Loading this skill gives guidance by default. Loading it does not authorize the 
 - **Guidance mode**: for UX, design or accessibility questions, a review of one screen or component, or triage
   of a specific issue. Use only the relevant companion files. Do not run all six phases, create an audit
   folder, ledger or report files. Look at the live screen yourself (or send at most a few focused agents, each
-  with the lens prompt's SETUP and RULES): put `guard.js` and browser files in a temporary folder
-  (`mktemp -d "${TMPDIR:-/tmp}/ux-audit.XXXXXX"`, mode 700), read JOURNEYS.md's SETUP, RULES and a11y blocks when a browser is
+  with the lens prompt's SETUP, LOOK FIRST and RULES): put `guard.js` and browser files in a temporary folder
+  (`mktemp -d "${TMPDIR:-/tmp}/ux-audit.XXXXXX"`, mode 700), read JOURNEYS.md's SETUP, LOOK FIRST, RULES and a11y blocks when a browser is
   driven, log in only through RECONNAISSANCE.md step 7 inside that folder, name sessions `ux-<run-tag>-guide-<n>`, one per agent, follow Execution safety (look and navigate; submit
   nothing unless the user said local uses only test or sandbox services; the other Phase-1 steps don't apply), and delete the folder
   when you're done.
@@ -135,7 +135,7 @@ Guidance mode reads only the file for the question's domain; full audits choose 
   A test of the name itself (empty, too long, invalid) is the exception: the agent submits it and logs
   `created-unnamed`, and the report lists those records for the user to delete.
 - **Staging writes.** Phase 1 records a **stop point** for each job in `app-map.md`, for example
-  "J-invite-member: stop before 'Send invite'". By default on staging, agents make no submits that create or
+  "J-invite-member: stop before the invite is sent". By default on staging, agents make no submits that create or
   send anything, and never delete or pay. They stop at the stop point and log `would-click <label>`. Writes on
   staging are allowed only if the user approved them when shown the plan.
 - **Agents' tools.** Browser agents use only `playwright-cli` and a shell to write files in their own folder:
@@ -197,7 +197,8 @@ Severity anchors:
   WCAG failure there).
 - **informational**: polish, or a taste observation with no observed effect.
 
-High or medium? Ask whether a lens **failed or got a wrong result** on a core job, or was only slowed down.
+High or medium? Ask whether a lens **failed or got a wrong result** on a core job, or was only slowed down. A job that
+reached its end state was completed, even if the lens gave up because the app never said so.
 Severity can't exceed the demonstrated effect. `validate.cjs` enforces these rules:
 - a finding with no journey link is capped at `low` (`medium` for a verified WCAG failure);
 - a journey link must match a journey unit that actually ran;

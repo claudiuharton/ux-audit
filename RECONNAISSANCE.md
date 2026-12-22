@@ -24,7 +24,18 @@ step 5 has found them.
    - a stable ID (`J-create-invoice`) that later runs reuse;
    - `core` or `secondary`;
    - its **role**;
-   - a **stop point** for staging: the last safe click, for example "stop before 'Send invoice'". On every
+   - a **situation**, which the personas get instead of the end state: who they are, what just happened, why it
+     matters now, the facts to type in, and when they'd call it done (the end state in their words, so nothing the
+     app can't do). Write it the way the user would say it. Button, menu and screen names give the answer away, so
+     leave them out. For example: "You run a small design studio. This morning you finished a logo for Blue Fern
+     Studio and agreed on 1200.50 EUR. You want to bill them before lunch. You're done when you're sure they've
+     been billed.";
+   - its **shortest path**: the fewest steps from the start page to the end state, counted the way JOURNEYS.md's STEP
+     LOG counts them, for example "start page › New invoice › client › amount › Save" (5 steps). Read it from the
+     source or look around in step 3 without submitting anything. It sets the step limits (JOURNEYS.md, "Lenses"),
+     and only the `expert` and `parity` agents are told it;
+   - a **stop point** for staging: the last safe click, named by its effect, for example "stop before the invoice
+     goes to the client". Add the button's name only when it hides that effect (a "Continue" that sends). On every
      target, signup, password reset, invite and 2FA jobs stop at the first password, code or key field: agents
      never type one, so such a job is walked up to that field.
 
@@ -113,7 +124,7 @@ step 5 has found them.
 9. **Show the plan and wait for the user's yes** (FULL-AUDIT.md, "The plan needs a yes").
 
 Write `app-map.md` with:
-- the jobs table (ID, job, end state, core or secondary, role, stop point);
+- the jobs table (ID, job, situation, end state, shortest path, core or secondary, role, stop point);
 - accounts per role (no passwords);
 - screens (ID, route, dynamic segments, purpose), and the "do not open" routes;
 - design-system notes;
