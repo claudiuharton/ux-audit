@@ -7,8 +7,11 @@ When a `mobile` lens ran, or the app is used on phones or tablets. Auditor `resp
 ## Core discipline (include in every agent prompt for this domain)
 - Check journey screens on a small phone (`--device="iPhone SE (3rd gen)"`, 375×667, where layouts break first), at 768×1024
   (`resize 768 1024`) and at 320 px width (`resize 320 800`). Take a screenshot of each state the journey reached.
-- On the phone, `eval "innerWidth"` above about 500 means the page has no working
-  `<meta name="viewport">` and renders a shrunken desktop layout: that blocks every mobile journey.
+- On the phone, run
+  `eval "[!!document.querySelector('meta[name=viewport][content*=width]'), document.documentElement.clientWidth, document.documentElement.scrollWidth]"`.
+  No viewport meta (the first width is then about 980) means a shrunken desktop layout, which affects every mobile
+  journey. With the meta, a second width above the first is sideways overflow: find the element that causes it. Don't
+  use `innerWidth`: it grows with the overflow.
 - Tie each point to the step where the `mobile` lens struggled, if it did.
 
 ## Classes
