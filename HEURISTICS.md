@@ -5,8 +5,8 @@ the bold name exactly.
 
 ## Core discipline
 Judge each screen against the lens's **intent at that step**, not in the abstract. Every class needs an
-observed effect in a step log, or a reproducible one. A class that applies on paper but no lens tripped over
-goes under `polish`.
+observed effect in a step log, or a reproducible one. A class that applies on paper with no effect on
+anyone goes under `polish`; a visible defect off every journey's path is a candidate with `journey: null`.
 
 ## Classes
 
@@ -28,9 +28,9 @@ goes under `polish`.
 - **Error prevention**: constraints, sensible defaults, confirmation for destructive actions, disabling
   impossible actions with a stated reason. Look for required fields that aren't enforced, free text where a
   picker fits, and destructive buttons next to safe ones.
-- **Error recovery**: error messages say what happened, why, and how to fix it, next to the field, with the
-  input kept. Look for generic "Something went wrong", cleared forms, errors only at the top of the page, and
-  raw codes.
+- **Error recovery**: error messages say what happened, why, and how to fix it, next to the field, with the input kept.
+  Look for generic "Something went wrong", errors shown while people are still typing, cleared forms, errors only at the
+  top of the page, and raw codes.
 - **Recognition over recall**: options visible, and context carried between steps. Look for forms that make
   users remember earlier values, hidden filters, and icon-only actions with no labels.
 - **Efficiency for experts**: shortcuts, bulk actions, remembered choices, fewest steps. Look for repeated
@@ -40,6 +40,9 @@ goes under `polish`.
   grouping.
 - **Onboarding and empty states**: first use and zero data explain what to do next. Look for blank tables,
   "No data" with no action, and features that only work after setup nobody explained.
+- **Deceptive patterns**: the design chooses for the user or presses them. Look for paid or consent options already
+  ticked, costs added late, an account demanded in the middle of another job, guilt-worded ways to say no, fake urgency,
+  and cancelling that is harder than signing up. The element itself is the effect: no lens has to trip over it.
 - **Trust and clarity at commitment points**: price, fees, consequences and privacy are clear before
   irreversible actions. Look for surprise costs, vague confirmation dialogs, and permissions asked for with
   no reason.

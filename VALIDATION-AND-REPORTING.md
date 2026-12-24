@@ -2,171 +2,163 @@
 
 ### Phase 4: Independently validate every candidate
 
-Copy a saved session file for each planned verifier now, and check the files still work (RECONNAISSANCE.md,
+Copy a saved session file for each planned verifier now (and `auth/<verifier>-<role>.json` for each other login that a
+candidate of its needs or compares with), and check the files still work (RECONNAISSANCE.md,
 step 7); the user logs in again only for expired ones.
 
 **Grouping.**
 - Make one verifier per **lens × role** that has candidates. It re-runs that lens's jobs and checks that
-  lens's candidates.
-- An auditor candidate in the a11y domain goes to the a11y verifier (keyboard only), journey or not.
-- Another auditor candidate tied to a journey step joins the verifier of that step's lens; one with `journey: null` joins the verifier whose jobs pass its screen. If no job passes
-  that screen, it goes to an `a11y`-style verifier whose "job" is to reach the screen from the home page.
+  lens's candidates. A candidate of several lenses goes to whichever of their groups has the fewest so far and a
+  login that reaches its screen.
+- An auditor candidate in the a11y domain goes to the a11y verifier (keyboard only) of a role that sees the screen,
+  journey or not; one about touch or pinch zoom goes to the `mobile` one if there is one.
+- Another auditor candidate tied to a journey step joins the verifier of that step's lens (of several, the one with the
+  fewest so far); one with `journey: null`
+  joins the verifier whose jobs pass its screen. If no job passes that screen, it goes to the a11y verifier, which opens
+  the screen from the home page in Step 2.
 - A `parity` group's verifier runs Step 1 with the parity prompt (two sessions, `guard-parity.js`) instead of a lens row;
-  every other verifier runs `guard.js`.
-- Split a group of more than 10 candidates (the recount in FULL-AUDIT.md, "Planned agents", covers the extra
-  verifiers). The second verifier re-runs only the jobs
-  its candidates come from.
+  every other verifier runs `guard.js`. Give it every candidate with `only_on`: only it sees both addresses.
+- Split a group of more than 10 candidates (the recount in FULL-AUDIT.md, "Planned agents", covers the extra verifiers),
+  or give one or two too many to another verifier whose jobs pass their screens. The second verifier re-runs only the
+  jobs its candidates come from (`pages` counts as one).
+- Problems only a verifier hit (`new_candidates` in its result, which `merge-results.cjs` adds to `candidates.json`):
+  first merge each one that another record already describes into that record (JOURNEYS.md, "Duplicates"). The rest form
+  one last group (two, if over 10) for the spare verifier, as the lens and role most of them came from: copy it a
+  session file now, and set aside records if its jobs use some up. It re-runs blind those of their jobs that this role
+  has, and checks them all. With no verifier left for one, as for what the spare one finds itself, write it into
+  `findings.json` as `needs_validation` (record-examples.json shows the shape) with blocker "seen by one agent only" and
+  no `verified_by`.
 - Stay within the planned verifiers. If they don't stretch, prioritize candidates from failed
   and abandoned jobs, then high confusion, and mark the rest incomplete.
 - A verifier must not have found any of the candidates it checks. Prior confirmed findings on unchanged
   screens come here as regression checks.
 
 **Blindness by timing and instruction.** Each verifier starts with only Step 1 and is told not to read
-anything outside its own folder. The candidates are written to `<output-dir>/verify-inputs/<agent-id>.json`
-**only after** the verifier replies `BLIND-DONE`, so they can't leak early; other agents' logs are on disk, so
-the instruction matters too. Then the parent continues the same agent with SendMessage, sending Step 2. If the
-harness can't continue an agent (no SendMessage), send a NEW agent under the same agent ID whose prompt is
-the Step 1 text (header, SETUP, LOOK FIRST, RULES, SCREEN IDS and STEP LOG blocks, marked "already run: do not repeat the
-jobs") followed by Step 2: it reuses the still-open session by passing the same
-`-s=ux-<run-tag>-<agent-id>` (never the `attach` command) and reads that
-verifier's `steps.jsonl` as its own blind run. If the session is gone, it opens a fresh one with the lens SETUP (guard first). The input file
-holds each candidate's fingerprint, title, domain, heuristic, wcag, screen, element, journey, expected,
-observed, effect, needs_fresh_state, conditions, evidence paths, root cause, `found_by` and, for a regression check, `prior`. It leaves out the finders' fix
-hints. It also gives each job's end state, so the verifier can tell a job that failed from one that only looked unfinished.
+anything outside its own folder. Its candidates go into `<output-dir>/verify-inputs/<agent-id>.json`
+**only after** it replies `BLIND-DONE`; `candidates.json` and other agents' logs are on disk, so
+the instruction matters too.
 
-#### Verifier prompt, Step 1 (the first message)
+Before you send step 2, give every record in `candidates.json` two fields: `verifier` (the ID that checks it) and
+`severity` (your own rating by the anchors in SKILL.md, in case it is confirmed; the verifier never sees it). The two
+steps, for a verifier that repeats a `mobile` lens agent's jobs (add `:J-a,J-b` to give it only some of them):
 
-```text
-You are {{agent-id}}, an independent verifier in a usability audit.
-STEP 1: BLIND RUN. Do these jobs yourself as the {{lens}} lens: {{lens row from JOURNEYS.md}}.
-JOBS, in order (ID, situation, stop point, step limit{{expert and parity: , shortest path}}):
-{{the lens agent's JOBS lines, word for word, so without the end states}}
-Use exactly the lens agent's instructions, copied below, with your own agent ID, folder ({{agent-dir}}) and auth file ({{auth file}}; a parity verifier gets both the `-a` and `-b` files).
-{{SETUP, LOOK FIRST (if that lens has it), RULES, SCREEN IDS and STEP LOG blocks from the lens prompt, filled in for
-this verifier, with that lens's limits}}
-During this step read nothing outside {{agent-dir}} (state-load the auth file, never open it; the guard and scan scripts excepted): not screens.md, the ledger, or other
-agents' folders. Keep your browser session OPEN. When every job is done, reply with exactly: BLIND-DONE
+```bash
+node <skill-dir>/build-prompts.cjs <output-dir> verify-3=lens-mobile-member-w1         # step 1: send the line it prints
+node <skill-dir>/build-prompts.cjs <output-dir> check:verify-3                         # step 2: after BLIND-DONE
 ```
 
-#### Verifier prompt, Step 2 (continued with SendMessage)
+Send step 2's line to the same agent with SendMessage. If the harness can't continue an agent (no SendMessage), send a
+NEW agent under the same agent ID, told to read the step 1 file as "already run: do not repeat the jobs" and then step
+2's file: it reuses the still-open session by passing the same `-s=ux-<run-tag>-<agent-id>` (never the `attach` command)
+and reads that verifier's `steps.jsonl` as its own blind run. If the session is gone, it opens a fresh one with SETUP
+from its step 1 file (guard first).
 
-```text
-STEP 2: CHECK. You may now also read {{output-dir}}/verify-inputs/{{agent-id}}.json, the example records in
-{{skill-dir}}/report-schema.json ("examples"), and the "- **class**" names in {{skill-dir}}/{{companions}}.md.
-Still write only inside {{agent-dir}}. If your session is gone (sessions close after an idle hour), open it again
-with SETUP, guard first. For each candidate, try to reproduce it in your
-open session AND try equally hard to disprove it. First recreate each candidate's "conditions" (resize,
-set-forced-colors, set-reduced-motion, set-contrast, color filter with run-code
---filename={{skill-dir}}/checks/color-filter.js (run again to turn it off), network-state-set offline), and reset them
-afterwards. You may view the screenshots you save. Take a screenshot of each decisive state with
---filename={{agent-dir}}/<fingerprint-slug>.png. Then decide:
-- confirmed: you observed the effect yourself. For a confusion-only candidate (nothing failed, nothing was
-  wrong), confirm only if your blind run ALSO rated the SAME screen and element >= 3, or failed there.
-  Otherwise use needs_validation.
-  A needs_fresh_state candidate needs empty or first-use data. If your account isn't fresh, use
-  needs_validation with blocker "needs a fresh account". A regression check of a finding the previous run
-  confirmed can only end confirmed (still-open) or rejected (fixed, because you saw it work): if you can't
-  settle it now, return no record for it and say why; the parent then marks the run incomplete, never "fixed".
-- needs_validation: plausible, but only real users, real assistive technology, real devices, a production
-  build or field data can settle it. Name the exact blocker and give a validation_plan
-  ([{method, participants, task, success_signal}]).
-- rejected: doesn't reproduce, was caused by an agent (for example a mistyped command or a guessed URL), or is
-  pure taste. Give the reason. A regression check that no longer reproduces is rejected with prior "fixed".
-For confirmed only:
-- severity, using these anchors and caps: {{severity anchors from SKILL.md}}
-- priority_rationale;
-- reproduction steps;
-- root_cause: the cause in one sentence (copy the input's root cause when it has one);
-- heuristic: copy the input's; if it has none, pick the closest "<FILE>.md#<class>" from the companion files;
-- the smallest specific fix, by screen and element (you don't read source; the parent adds file:line);
-- wcag criteria for domain a11y, as a list; omit wcag for other domains rather than null;
-- a timing problem measured on a dev build stays needs_validation (blocker "dev build");
-- no prior field unless the input has one;
-- at least one evidence ref to a FILE you wrote in agents/{{agent-id}}/ (your steps.jsonl#<job>/<step> or a
-  screenshot).
-Copy found_by unchanged. Evidence refs are relative to {{output-dir}}.
-Close your session, then reply with ONLY a JSON array of final records shaped like report-schema.json, with
-verified_by "{{agent-id}}".
-```
+Step 2's command writes the input file: the records of that verifier with their root cause, without the finders' fix or
+any severity, and with each job's end state and whether it is core, so that the verifier can tell a job that failed from
+one that only looked unfinished, and can apply the severity anchors.
 
-The parent rejects any record whose `verified_by` is in its `found_by`. A malformed result goes to a new
-verifier if a planned one is left. Candidates still unverified at the end stay out of `findings.json`, and the
-run becomes `incomplete`.
+The parent rejects any record whose `verified_by` is in its `found_by`. A missing or malformed `result.json` goes to
+a new verifier if a planned one is left. Candidates still unverified at the end stay out of `findings.json`, and the run
+becomes `incomplete`; only the late finds above go in as `needs_validation`.
+
+#### Severity: three separate ratings
+
+People rating alone disagree too much for one rating to be used, and so do agents. Three rate every confirmed finding
+by the same anchors, without seeing each other's rating:
+1. **you**, the parent, for every candidate, in `candidates.json` before its verifier replies;
+2. **the verifier**, in Step 2;
+3. **`severity-1`**, one agent for the whole run, sent after `findings.json` is written (Phase 5) and before the reports.
+   Use another model than yours if the Agent tool offers one, but not its smallest, and never a costlier one without asking
+   (haiku, sonnet, opus, fable: from small and cheap to large and dear).
+
+`node <skill-dir>/build-prompts.cjs <output-dir> severity-1` writes its input (the confirmed records without any severity)
+and its instructions.
+
+Then run `merge-results.cjs` again. It puts the three ratings in `severity_votes` and sets `severity` to the middle one,
+lowered to a cap where one applies. When it prints a doubt of the rater's or two checkers who disagree (every run
+repeats them), look at the evidence yourself. If only the words go too far, or two fixes work against each other,
+correct them in `findings.json`. If the facts are right but the record's evidence doesn't show them, add a file that
+does. If the facts are in doubt, continue that finding's verifier with the doubt, and once it has rewritten its
+`result.json`, not before, delete the record in `findings.json` and run the script again. Then build `severity-1`'s
+prompt again, name the changed records to it, have it rate just those once more (its `result.json` may hold only them),
+and run the script a last time.
 
 ### Phase 5: Write and validate `findings.json`
 
-Write every final record to `findings.json` following [report-schema.json](report-schema.json). Set `fix` from
-the auditor's `root_causes` entry for that fingerprint (its `fix` and `location`), since only auditors read
-the source; keep the verifier's fix, with `location: null`, only when no auditor gave one. Copy the candidate's `conditions` into the record. Journey units
-keep status `candidate`; the verdicts live in `findings.json`. Then run:
+`node <skill-dir>/merge-results.cjs <output-dir>` writes every verifier's records to `findings.json`, shaped like
+[record-examples.json](record-examples.json), and names the candidates no record came back for. What you change there
+stays. Edit it for:
+- **Fix**: the script takes the auditor's fix and location, since only auditors read the source, or else the verifier's
+  fix. For an earlier finding that no auditor of this run explained, it takes the verifier's and prints where the fix
+  was last time: look those lines up again. For any other one that no auditor explained (a late find, a comparison), look up
+  file and line yourself where there is source; if you have only one version's, say so in `notes`. Check that each one
+  removes its `root_cause`; for critical and high ones, with source, also that nothing else which uses that code stops
+  working. Keep its first sentence clear by itself and free of code: the overview prints only that one, plus the next if it
+  has under 50 characters. Open questions keep the fix too: often it is
+  cheaper than the test.
+- **Title and effect**: plain words for the app's owner, who has never seen this skill. Say what goes wrong for people
+  ("People send invoices with the wrong due date and don't notice"), with no scores, labels or agent names.
+- **Open questions**: when only a step agents never take (typing a password, paying) kept one open and the source shows
+  the answer, say so in its `hypothesis` ("The code starts an empty cart at sign-in, so…"), and name it in the summary if it
+  would be high or critical: a person can try it in a minute.
+- **One change, one problem**: when one change would fix several confirmed findings, keep every record and set `part_of`
+  on all but the most serious (of two alike, either) to that one's fingerprint, whose `fix` then has to settle them all.
+  A `needs_validation` question gets `part_of` only when that fix settles it too. The report shows each group as one
+  problem, so give the user the problem count of `REPORT.md`, not the validator's.
+
+Journey units keep status `candidate`; the verdicts live in `findings.json`.
+
+Then send `severity-1` (above) if anything is confirmed, run the script again and check the result:
 
 ```bash
 node <skill-dir>/validate.cjs <output-dir>/findings.json --ledger <output-dir>/coverage-ledger.json --complete
 ```
 
-With a previous run, add `--prior <previous run>/findings.json`: a `still-open` record must name a finding that
-run confirmed.
+With earlier runs, add `--prior <output-dir>/prior-findings.json` (FULL-AUDIT.md, "Coverage and prior runs").
 
-The validator checks:
-- every evidence ref is a real file under the output folder;
-- confirmed findings carry a file the verifier itself wrote;
-- the verifier is independent of the finders;
-- heuristics name real companion classes;
-- `a11y` findings cite WCAG;
-- the no-journey severity cap;
-- every journey link matches a journey unit that ran;
-- ledger states;
-- with `--complete`:
-  - no unit is still planned;
-  - at least one journey unit ran;
-  - every ledger fingerprint has a record, and every confirmed or needs_validation record appears in the
-    ledger.
+Fix every error. An incomplete run validates without `--complete`.
 
-Fix every error. An incomplete run validates without `--complete` and sets `run_status: "incomplete"`.
+### Phase 6: Build the reports
 
-### Phase 6: Write the reports from the final records
+A script writes the three reports from the final records, so no finding, count, limit or test record gets lost. You write only
+what takes judgment.
 
-The prose never changes a verdict, severity or blocker from `findings.json`.
+1. Set `run_status` in `run-metadata.json` to `complete` or `incomplete`.
+2. Write `report.json` for an owner who wasn't there, in plain English. A fingerprint in it turns into the finding's number.
+   `notes.json` holds what the agents noted beside the findings: polish points, what they left unresolved, and how it felt in
+   their own words.
 
-#### `REPORT.md`
-1. **Run**: app, environments, build type, profile, scope and focus, agents used vs the cap, source ref,
-   prior-run use, lenses and auditors used, rubric files that were missing, whether local counted as staging,
-   and the staging writes approved. A `quick`, scoped, capped or incomplete run says plainly that it is
-   partial.
-2. **Summary**: 3–5 sentences on how well the app serves its users' jobs today.
-3. **Jobs × lenses matrix**: ✅ done · ⚠️ done with friction · ⏸ stopped before commit · ❌ failed or gave up ·
-   — not run.
-4. **Findings table**: severity, title, screen, the lenses affected, a one-line effect.
-5. **Each confirmed finding**: what happened (expected vs observed), the lenses and journey step, the root
-   cause, evidence (screenshot paths), conditions, reproduction steps, priority rationale, the fix and its location.
-6. **Journey maps**: per job, a table of steps × lenses with the confusion score per cell, ❌ where a lens gave
-   up, and the blind verifier's score where there is one.
-7. **Local vs staging parity** (when a second URL was given).
-8. **Accessibility summary**: WCAG criteria that failed, with the elements, and what still needs testing with
-   a real screen reader.
-9. **Polish backlog**: `polish` notes from `notes.json`, grouped by screen.
-10. **Fixed / still open / new** from `prior` (when a prior run exists).
-11. **Coverage**: unit counts by status, deferred items with their reasons, screens in `app-map.md` that no
-    journey reached, and (in `deep`) the critic's result. A lens
-    succeeding is weak evidence that a screen is clean.
-12. **Limits** (and the test records to delete: every record named with this run's tag `<run-tag>-`, by kind, plus any `created-unnamed` ones): the lenses are extreme probes, not your population; AI users finish tasks more easily than
-    people; the off-host guard turns off the browser cache, so every page load is a cold load and
-    repeat-visit speed is not measured; all lenses come from one model, so their judgments move together, and several lenses agreeing
-    is not independent evidence; timings from a dev build are indicative only; service and shared workers were switched off; requests Chrome sends
-    itself (speculative prefetch, WebRTC, worker WebSockets) were outside the guard, WebSocketStream and WebTransport
-    were off, and script-written popups may have lacked styles and images; upload times weren't measured; a
-    run without a login (`no_login`) covers logged-out screens only; and any locale or device emulation used. Confirm the top findings with real users (see
-    NEEDS-VALIDATION.md).
+```json
+{"summary": "3-5 sentences: can people do their jobs today, what stops them, what to fix first",
+ "works": ["what goes well for its users, as seen in the logs, and no finding contradicts; [] if nothing stood out"],
+ "session": {"who": "5 people who send invoices every month",
+   "tasks": [{"task": "the job's situation, as you'd read it to them", "success": "what you'd see if it worked",
+              "answers": ["<fingerprint of each finding or question it tells you about>"]}]},
+ "polish": ["S-invoices: the date column wraps"],
+ "notes": ["limits of this run only"],
+ "differences": ["with a second URL: what differs between the two but does no harm, or is better; [] if nothing"]}
+```
 
-#### `FINDINGS-DETAIL.md`
-For every confirmed medium, high or critical finding: the full reproduction, step-log excerpts from the finder
-and the verifier, every screenshot, the auditor's root cause, the WCAG criteria, the fix with its location,
-and a test that would catch a regression (for example a Playwright assertion or a keyboard-path check).
+   - `session`: at most 6 tasks for one sitting, chosen to settle the open questions and the most severe problems.
+     `null` only when there is nothing to ask, or after a re-check of earlier findings.
+   - `polish`: from the agents' `polish` notes, each point once, no praise and nothing about the tools. Those that start with
+     "Different:" go into `differences`.
+   - `summary`: what to fix first follows the order of the table in `REPORT.md`, or say why not. No real users took part,
+     so never write that something has already happened to them. With a second URL, say which version is worse where, which
+     problems both have, what nobody compared (signing in, a job left out) and, if one is about to replace the other, what
+     to fix before that and which problem of both can't wait. Never write that nothing else differs.
+   - `notes`: what the user asked nobody to do, touch or report (`limits` in `run-metadata.json`), rubric files that
+     were missing, screens in `app-map.md` nobody reached, a login that was missing (`no_login`), accounts that already
+     held data (nobody then started from an empty one), test records the app can't delete and what removes them, jobs
+     that only you chose, lists and search tried on little data only, an app that relies on service workers, an emulated
+     locale, who said local uses only test services, the critic's result. Leave out personal data read from the app's
+     screens, here and in `findings.json`: write what it is ("a customer's name"), not the name, email address or phone
+     number itself. The reports also quote the agents' logs word for word: what must not show there goes into `"hide":
+     ["Rossi"]` in `report.json`.
+3. Run `node <skill-dir>/build-report.cjs <output-dir>`. It writes `REPORT.md`, `FINDINGS-DETAIL.md` and
+   `NEEDS-VALIDATION.md`, or says what is missing.
+4. Read `REPORT.md` as its owner would. Correct what is wrong or unclear in `findings.json` or `report.json`, validate and build
+   again. Never edit the three reports: the next build overwrites them. They are in English: to a user who writes another
+   language, sum them up in it and offer a translated copy.
 
-#### `NEEDS-VALIDATION.md`
-A real-user test plan. For each `needs_validation` record give the hypothesis, the evidence so far, the
-blocker, the method, the participants, the task script and the success signal. Add the top 5 confirmed
-findings as "confirm with real users". Keep it to one session's worth of work.
-
-Keep the report in proportion to the evidence. A clean run can have zero confirmed findings; say so, along
-with the coverage limits.
+A clean run can have zero confirmed findings. The report then says so, with its limits.

@@ -1,0 +1,51 @@
+{
+  "$comment": "One findings.json record of each kind. validate.cjs checks every field and says what is wrong. Leave a field out rather than setting it to null; only journey must be null when no job passes that part of the app, and location when there is no source. Optional: conditions (only what the problem needs beyond a normal visit, such as 'viewport 320x800; forced-colors active'), wcag (a list, required for domain a11y), prior (new, still-open or fixed, only when an earlier run exists), and part_of (the fingerprint of the finding whose fix also settles this record).",
+  "examples": [
+    {
+      "verdict": "confirmed",
+      "fingerprint": "S-invoices-new:due-date:swaps-day-and-month",
+      "title": "A typed due date is saved as another day",
+      "domain": "ux",
+      "heuristic": "HEURISTICS.md#Error prevention",
+      "screen": {"id": "S-invoices-new", "url": "/invoices/new", "state": "form, filled in"},
+      "element": "Due date field",
+      "journey": {"job": "J-create-invoice", "step": 3, "lenses": ["first-timer"]},
+      "expected": "05/03/2027 is saved as 5 March 2027",
+      "observed": "\"Saved\" toast; the invoice list shows 3 May 2027",
+      "effect": "People send invoices with the wrong due date and don't notice",
+      "root_cause": "The form reads every typed date as month/day, whatever the user's language",
+      "evidence": [
+        {"kind": "step_log", "ref": "agents/lens-first-timer-member-w1/steps.jsonl#J-create-invoice/3", "description": "Typed 05/03/2027; the list shows 3 May"},
+        {"kind": "screenshot", "ref": "agents/verify-1/s-invoices-new-due-date.png", "description": "The list shows 3 May 2027"}
+      ],
+      "reproduction": ["Open /invoices/new", "Type 05/03/2027 as the due date and fill in the rest", "Click Save", "Read the due date in the list"],
+      "hit_blind": true,
+      "severity": "critical",
+      "severity_votes": {"parent": "critical", "verifier": "critical", "rater": "high"},
+      "priority_rationale": "A core job saves wrong data without a warning",
+      "fix": {"change": "Read typed dates in the user's own order, and show the result in words (\"5 March 2027\") under the field", "location": "src/invoices/NewForm.tsx:42"},
+      "found_by": ["lens-first-timer-member-w1"],
+      "verified_by": "verify-1"
+    },
+    {
+      "verdict": "needs_validation",
+      "fingerprint": "S-home:hero:term-unclear",
+      "title": "\"Workspace\" may not mean anything to new users",
+      "domain": "content",
+      "journey": {"job": "J-create-invoice", "step": 1, "lenses": ["first-timer"]},
+      "hypothesis": "First-time users don't know that a workspace holds their invoices",
+      "blocker": "Comprehension needs real users; no agent failed on it",
+      "evidence": [{"kind": "step_log", "ref": "agents/verify-1/steps.jsonl#J-create-invoice/1", "description": "The verifier hesitated on the word"}],
+      "validation_plan": [{"method": "5-second test", "participants": "5 new members", "task": "Say what a workspace is", "success_signal": "4 of 5 correct"}],
+      "found_by": ["lens-first-timer-member-w1"],
+      "verified_by": "verify-1"
+    },
+    {
+      "verdict": "rejected",
+      "fingerprint": "S-settings:theme-toggle:no-effect",
+      "title": "Theme toggle does nothing",
+      "reason": "Applies on the next screen open; the lens didn't reopen",
+      "verified_by": "verify-2"
+    }
+  ]
+}

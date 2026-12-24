@@ -1,7 +1,7 @@
 ---
 tags: [skill-creator, end-to-end]
 max_turns: 400
-timeout_seconds: 7200
+timeout_seconds: 14400
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash, Agent, SendMessage]
 ---
 

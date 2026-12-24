@@ -1,14 +1,15 @@
 # Interaction and Motion
 
 #### When to use this file
-`deep` runs, or when a lens flagged a slow, jumpy or unclear-feedback step. Auditor `motion` uses
+`deep` runs, and questions about feedback, loading or animation. Auditor `motion` uses
 `design-motion-principles/references/audit-checklist.md` and `accessibility.md`, plus `emil-design-eng`, as
 rubrics only (see SCREEN-AUDITS.md). It adds `apple-design/SKILL.md` for gesture-driven UI.
 
 ## Core discipline (include in every agent prompt for this domain)
-- Observe live: reopen the screen and act on it. Time the action and its visible response inside one
-  `run-code` call (`const t = Date.now(); await …click(); await …waitFor(); return Date.now() - t`), because
-  separate CLI calls add about 700 ms each. Use screenshot sequences as evidence; video recording is not used.
+- Observe live: reopen the screen and act on it. Time the action and its visible response inside one `run-code` call
+  (`const t = Date.now(); await …click(); await …waitFor(); return Date.now() - t`), because separate CLI calls add
+  about 700 ms each. Use screenshot sequences as evidence, started by a click by position (`mousemove`, `mousedown`,
+  `mouseup`): `click` returns only when the app's requests are done. Video recording is not used.
 - Every point names the interaction (trigger → response), the measured or observed timing, and the journey step.
 - Check every interaction twice: once normally and once with `set-reduced-motion reduce`.
 

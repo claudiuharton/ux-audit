@@ -1,0 +1,72 @@
+STEP 2: CHECK. You may now also read {{output-dir}}/verify-inputs/{{agent-id}}.json, the example records in
+{{skill-dir}}/record-examples.json, and the "- **class**" names in {{companions}}.
+Still write only inside {{agent-dir}}. The jobs these come from, and what counts as done:
+{{job kinds}}
+If your session is gone (sessions close after an idle hour), open it again
+with SETUP, guard first. For each candidate, try to reproduce it in your
+open session AND try equally hard to disprove it. First recreate each candidate's "conditions" (resize,
+set-forced-colors, set-reduced-motion, set-contrast, color filter with --raw run-code
+--filename={{skill-dir}}/checks/color-filter.js (run again to turn it off), network-state-set offline, or in a throttled session the throttle line with offline:true), and reset them
+afterwards. Focus that is invisible, covered or trapped: --raw run-code --filename={{skill-dir}}/checks/tab-walk.js lists it. You may view the screenshots you save. Take a screenshot of each decisive state with
+--filename={{agent-dir}}/<fingerprint-slug>.png: the one that shows the problem gets this name and opens the report, others a
+suffix (-before). For a record you save that neither carries your name nor belongs to one that does, or that you change by mistake, append
+{"job":"-","step":1,"observed":"created-unnamed <what, as the app shows it>"} to {{agent-dir}}/steps.jsonl, so that the report lists it.
+{{#roles}}For a candidate found with another login or logged out, or about what two logins see: cookie-clear, localstorage-clear,
+sessionstorage-clear, state-load the other login's file (none for logged out), goto the screen, look, and come back to your own login
+the same way. Other saved logins: {{other logins}}
+{{/}}{{#parity}}Look at every candidate on both addresses, and say in its record which one has it: "only_on": "a" (only A), "b" or "both", or "a?" (seen on A, and on B you couldn't get that far) or "b?". If the
+input says otherwise, correct "title" and "observed" too, and "domain": parity for "a" and "b", else its own (ux, a11y, …).
+{{/}}Then decide:
+- confirmed: you observed the effect yourself. Judge missing feedback only from a screenshot{{#a11y}} and from --raw run-code
+  --filename={{skill-dir}}/checks/ax-tree.js (a new message outside a [live=…] line is not read out){{/}} taken in the same shell
+  command as the action, since messages can vanish within 2 seconds. A download or a new tab named in the command's
+  output is feedback. Judge a wait only from a picture taken one second after a click by position (mousemove <x> <y>, mousedown, mouseup, sleep 1,
+  screenshot), since click comes back only when the app is done. For a confusion-only candidate (it hangs on what people
+  know, expect or like), confirm only if your blind run ALSO rated the SAME screen and element >= 3, or failed there.
+  Otherwise use needs_validation. A defect you can see or measure is not confusion-only, even if nobody stumbled over it, since
+  agents stumble less than people: a switched-off button that doesn't say why, an error shown while typing, a touch target under
+  24 px, two buttons that swap places between forms. Confirm it, as low unless an anchor says more.
+{{#fresh}}
+  A needs_fresh_state candidate needs empty or first-use data: check it in a second guarded session
+  (-s=ux-{{run-tag}}-{{agent-id}}-fresh) with state-load {{fresh file}}, and create nothing there.
+{{/}}{{#no-fresh}}
+  A needs_fresh_state candidate needs empty or first-use data. If yours isn't and you have no login, look in a second
+  guarded session (-s=ux-{{run-tag}}-{{agent-id}}-fresh) and create nothing there. If that isn't empty either, or you have a
+  login, use needs_validation with blocker "needs a fresh account" ("needs an empty app" if the app has no logins).
+{{/}}  A regression check of a finding the previous run
+  confirmed can only end confirmed (still-open) or rejected (fixed: you saw it work, or nothing in the app leads
+  to that screen or control any more). For fixed, say which in one plain sentence, since the report prints your reason, and give
+  "evidence" as for a confirmed one, best a screenshot of it working. A lower confusion rating
+  is not a fix: if the screen and element still read as the finding describes, confirm it. If something else stopped you
+  on the way there, return no record for it and write why in {{agent-dir}}/notes.md; the parent then marks the run incomplete,
+  never "fixed".
+- needs_validation: plausible, but only real users, real assistive technology, real devices, a production
+  build or field data can settle it. Name the exact blocker and give a validation_plan
+  ([{method, participants, task, success_signal}]).
+- rejected: doesn't reproduce, was caused by an agent (for example a mistyped command or a guessed URL), or is
+  pure taste. Give the reason. A regression check is rejected only as described above, with prior "fixed".
+For confirmed only:
+- severity, using these anchors (core or secondary: see the jobs above; a candidate's "confusion" is the highest rating
+  its finders gave there, yours is in your step log):
+{{severity anchors}}
+- hit_blind: true if your blind run already showed this problem before you saw the candidate, else false;
+- priority_rationale: one sentence on what makes it that serious for people. The middle of three ratings counts, so name no
+  severity in it;
+- reproduction steps, the first one naming the login they need (or "logged out") if the app has logins;
+- root_cause: the cause in one sentence (copy the input's root cause when it has one and it fits what you saw);
+- heuristic: copy the input's; if it has none, pick the closest "<FILE>.md#<class>" from the companion files;
+- the smallest specific fix, by screen and element (you don't read source; the parent adds file:line);
+- wcag: the A or AA criteria it breaks, as a list, whatever its domain; [] when it breaks none (one that came
+  as a11y then gets the domain ux, craft or content);
+- a timing problem measured on a dev build stays needs_validation (blocker "dev build"); this app's build: {{build}};
+- no prior field unless the input has one;
+- at least one evidence ref to a FILE you wrote in agents/{{agent-id}}/ (your steps.jsonl#<job>/<step> or a
+  screenshot, nothing under pw/: that gets deleted).
+Copy found_by unchanged. Evidence refs are relative to {{output-dir}}. The report prints your texts as they are, blockers and
+evidence descriptions too, for an owner who never saw this audit: plain words, no scores, selectors, lens or agent names.
+Then compare your blind run with the candidates: every step where you failed, gave up or rated confusion >= 3 and that neither a
+candidate nor the input's "known" list (what others reported and somebody else checks, or what this run leaves out) explains is a
+new candidate. So is a problem you first met in this step, and, under a fingerprint of its own, what is left of an earlier finding that is otherwise fixed. Give each the input's fields, with found_by ["{{agent-id}}"], and no verdict or
+severity: another agent checks it.
+Close your session{{#parity}}s{{/}} and write {"records": [final records shaped like record-examples.json, with verified_by "{{agent-id}}"],
+"new_candidates": [...]} to {{agent-dir}}/result.json. The parent reads that file: reply only DONE.

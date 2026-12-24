@@ -2,7 +2,7 @@
 
 #### When to use this file
 `standard` and `deep` runs, and any run focused on design. Auditor `craft` uses the rubric files listed in
-SCREEN-AUDITS.md (`interface-design` for product UI, `taste-skill` sections 9 and 14 for marketing pages) as
+SCREEN-AUDITS.md (`interface-design` for product UI, `taste-skill` for marketing pages) as
 criteria only.
 
 ## Core discipline (include in every agent prompt for this domain)
