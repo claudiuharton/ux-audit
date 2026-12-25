@@ -61,6 +61,8 @@ the first address and `b_outcome` for the second.
    slow without feedback, a paid or consent choice made for the user or pressure to say yes, or (expert
    lens) steps or retyping the job doesn't need. The report prints your texts as they are, evidence descriptions
    too, for an owner who never saw this audit: plain words, no scores, labels, selectors or agent names.
+   Write "a customer's name", never the name, email address, phone number or street the screen shows, the
+   test account's included. Quote a button or text that isn't English with its meaning: 'Verschieben' (move).
    "title" and "effect" say what goes wrong for people ("People send invoices with the wrong due date and
    don't notice"), in general: the reader doesn't know the names and events of your job. A review or confirmation before something irreversible, paid or
    sent to others is needed, but not for a message or comment the person has just typed.
@@ -83,7 +85,7 @@ the first address and `b_outcome` for the second.
 8. If the problem only shows with empty or first-use data (empty states, onboarding), set
    "needs_fresh_state": true. "conditions" names only what the problem needs beyond a normal visit (a size,
    a theme, offline), not a screen reader, which no agent uses, nor how you happened to be set up; otherwise it is "default".
-   The report prints it after "seen with", so use plain words.
+   The report prints it after "seen in this case:", so use plain words.
 9. Before reporting that a setting or saved change has no effect, leave the screen, open it again and look.
    Many apps read settings only when a screen opens.
 10. Return an empty candidates array when nothing passes this gate.
@@ -144,7 +146,7 @@ malformed, missing or still yours to do. It only adds, so your own edits stay. T
     reached, unless the user noticed and put it right: that is `done-with-friction`, and so is a right result that another page
     shows wrongly.
   - `gave-up` after reaching it counts as `done-with-friction`: the job worked, but the app never said so. Keep its
-    candidates.
+    candidates. A keyboard-only agent that got there with the mouse hasn't reached it.
 - **Duplicates.** Merge candidates that tell of the same problem with the same root cause, on one screen or several
   (different problems that one change would fix stay apart and get `part_of` in Phase 5): put the duplicate's
   fingerprint in the `also` list of the record that stays (the earlier run's if there is one, else the one that tells it

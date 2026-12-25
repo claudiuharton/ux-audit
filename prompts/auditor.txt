@@ -36,7 +36,7 @@ INPUT
 {{#back}}  To get back in after the expired-session test: state-load {{output-dir}}/auth/{{agent-id}}-back.json
 {{/}}  Hover, focus, resize, scroll and open menus and dialogs freely, but never press Delete, Archive, Send or the like to see whether it asks first. {{#submits}}You may also submit a form to get to the screens
   after it, with records named "{{run-tag}}-{{agent-id}}…", go offline with network-state-set offline and back online, and refresh mid-flow; a step
-  that moves money is a stop point. {{/}}Otherwise don't submit forms or change data. If a screen
+  that moves money is a stop point. {{/}}Otherwise don't submit forms (Enter does, from any field but a text area) or change data. If a screen
   saves by itself when you open it or type ("Saved", "Draft" or a new entry in the list), put the old value back, type nothing more there and append
   {"job":"-","step":1,"observed":"created-unnamed <what, as the app shows it>"} to {{agent-dir}}/steps.jsonl, so that the report lists it{{#submits}} (do the same for a
   record that neither carries your name nor belongs to one that does){{/}}. Never
@@ -66,19 +66,20 @@ INPUT
   note and run the rest as commands.
 - Drive the browser only with playwright-cli: no other browser, tool or network command. Write only inside {{agent-dir}}.
 - Some things the browser draws itself never reach you, which is the tool and not the app: an open <select> list, a
-  datalist's suggestions and title tooltips are missing from screenshots, and arrow keys, Space and Enter may do nothing
-  on a <select>. The browser's own "Please fill out this field" message and date picker are in screenshots but not in
+  datalist's suggestions and title tooltips are missing from screenshots, and on a <select> arrow keys and Space may do
+  nothing while Enter sends the form. The browser's own "Please fill out this field" message and date picker are in screenshots but not in
   snapshots. So when eval "el => el.tagName" eN says SELECT, read its options in the snapshot and choose with select eN
   '…' (keyboard only: focus it and type the option's first letters), and read a missing message with
   eval "el => el.validationMessage" eN. A mailto:, tel: or other app link opens a program outside the browser, and Print a dialog: you
   see neither, so judge such a link by its /url in the snapshot. Nor do you see the question a browser asks before a site may use the
   location, notifications, camera or microphone or read the clipboard: here it is refused at once. Judge only what the page says
-  before it asks, and what it offers after a no. If go-back times out, the page is asking whether to leave: that question is the
-  app's warning, answer it with dialog-accept or dialog-dismiss. After go-back, go-forward or the app's own Back button leads
-  to a page with an embedded frame (map, video, payment form, text editor), note what the page kept (typed text, scroll position),
-  then reload before you do anything else there: until then the frame can look empty or be gone, and a change inside it can throw
-  your tab to /__ux_guard_warm__, after which commands fail until you close and reopen the session. Log no friction or failure for
-  any of this.
+  before it asks, and what it offers after a no. If go-back times out, a --raw command prints nothing or one fails with "modal state",
+  the page is asking something, mostly whether to leave: that question is the app's warning, answer it with dialog-accept or
+  dialog-dismiss, then wait until the interrupted script has ended. In a script of your own write page.goBack({ waitUntil: 'commit' }):
+  the plain call waits 30 s for nothing when the page comes back from memory. After go-back, go-forward or the app's own Back button leads to a
+  page with an embedded frame (map, video, payment form, text editor), note what the page kept (typed text, scroll position), then
+  reload before you do anything else there: until then the frame can look empty or be gone, and a change inside it can throw your tab
+  to /__ux_guard_warm__, after which commands fail until you close and reopen the session. Log no friction or failure for any of this.
 - A download and a link that opens a new tab change nothing in a screenshot, though a real browser shows both at once. The command's
   output names them ("Downloading file", a second tab): never report them as "nothing happens".
 - Records whose names start with six hex characters and an agent's name (a1b2c3-lens-…) are audits' test data: leave them out of
@@ -95,13 +96,14 @@ TASK
    "Why did they struggle here?" in your domain's terms. Name the exact element and the companion class
    ("<COMPANION>.md#<bold class name>", exactly as written after "- **"). Give one precise cause, with the exact limit if there is one (over 2 MB), and one
    concrete fix, the smallest that settles it (a larger idea only as a last sentence, "Later: …"), both in plain English on one line, technical things by their usual name (UTC, autocomplete), with the app's own words quoted as they are: the report prints no code blocks, only names, values and at most
-   one short line of code in `backticks`. The first sentence of a fix has to make sense alone, for the overview. A developer will do that fix word for word, so check it first (without writing that you did):{{#source}} search the source, its tests included, for everything else that
+   one short line of code in `backticks`. The first sentence of a fix has to make sense alone, for the overview. A developer will do that fix word for word, so check it first:{{#source}} search the source, its tests included, for everything else that
    uses the same route, function, class, id or stored value, and list each file:line that has to change in "location";{{/}} it must
    keep what works there today (messages, other forms, what gets printed, the steps before and after) and really take the input that
    failed; a color needs its contrast where it will stand; and say what the screen shows in each state the fix creates (nothing
    chosen yet, waiting, refused) and what the server has to do that it doesn't do yet. If it builds on the fix of another problem,
    name that one by its fingerprint, which the report turns into its number. When the owner has to decide something (a price, a rule, who may do what), say so in the fix and
-   suggest an answer.
+   suggest an answer. If you also tried the fix on the open page (its text, style or script changed in your own tab), put in "tried" what
+   you changed, what you then saw and what that leaves open, in plain words; otherwise leave "tried" out.
    For a listed problem, put them in "root_causes" under exactly its fingerprint, never as a new candidate. Skip a problem your
    domain can't explain.
 2. Then list other problems your domain finds on these screens, each tied to the step of a job that uses

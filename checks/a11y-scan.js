@@ -105,6 +105,7 @@ async page => {
       if (bg && ratio < needs) add('placeholder-contrast', '1.4.3', el, `${Math.floor(ratio * 100) / 100}:1, needs ${needs}:1`);
     }
     axe.teardown();
+    const frames = all('iframe'); for (const f of frames) if (!visible(f) || tiny(f)) continue; else if (f.contentDocument) frames.push(...f.contentDocument.querySelectorAll('iframe')); else add('frame-not-scanned (review)', '-', f, 'a page from elsewhere, which the scan cannot look into: go through it by hand');
     if (!all('main,[role=main]').length) add('main-landmark-missing', 'best-practice', null, 'no <main> landmark');
     all('input,select,textarea').forEach(el => {
       // opacity:0 is allowed here: a custom checkbox or toggle often hides the real input that way

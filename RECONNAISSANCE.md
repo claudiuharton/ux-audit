@@ -25,8 +25,11 @@ hosts, and with a second URL also `guard-parity.js` with both (SKILL.md, "Hard o
    seed or fixture files). Give each job these fields:
    - `id`: a stable ID (`J-create-invoice`) that later runs reuse, and `name`: the job in plain words for the report ("Send an
      invoice");
-   - `core` (true or false; only `deep` runs the others, and the report names them as not tried) and `why` it matters:
-     done often, costly when it goes wrong, or known to cause trouble;
+   - `core`: true for every job this run should try (in `deep`, which tries them all, only for what people can't do
+     without: the severity depends on it), false for one that can wait: only `deep` gives agents those too, and
+     the report names the ones nobody tried. To have one tried by a single agent, name it after the agent's ID, with all
+     jobs this agent gets (`lens-expert-staff-w1:J-a,J-b`), and later after its verifier's;
+   - `why` it matters: done often, costly when it goes wrong, or known to cause trouble;
    - `role`: one role; a job two roles do is listed once per role, each with its own ID;
    - `end_state`: what you can see when it is done;
    - `situation`, which the personas get instead of the end state: who they are, what just happened, why it matters now,
@@ -41,7 +44,7 @@ hosts, and with a second URL also `guard-parity.js` with both (SKILL.md, "Hard o
      save. If a bug ends the job early, write the steps it should take. It sets the step limits (JOURNEYS.md, "Lenses"),
      and only the `expert` and `parity` agents are told it;
    - `needs`: the IDs of the same role's jobs that must come first, if any (verifiers do the jobs in reverse order, so one that
-     cancels or deletes a record also needs those that change it). Agents change only records they made
+     cancels or deletes a record also needs those that change or read it). Agents change only records they made
      themselves, so a job that corrects, chases or cancels a record needs one that makes it. When another role makes it
      (an expense to approve), or some lens may get stuck making it and never reach this job, leave `needs` out: where
      agents may save, make such records yourself, after the yes to the plan and before you send the agents (set `WRITES = true` in `guard.js` for
@@ -51,7 +54,7 @@ hosts, and with a second URL also `guard-parity.js` with both (SKILL.md, "Hard o
      does, or the app fails to save them, ask the user to make them, or hand out existing ones the user calls throwaway, new ones in every run:
      `"records": {"lens-expert-staff-w1": "order 1042", "lens-breaker-staff-w1": "orders 1043 to 1045"}` in the job
      (nothing but the records: the report lists them for the clean-up), the verifiers added in Phase 4. A setting all agents
-     share (opening hours, a price) is handed out the same way, a part for each, such as another weekday;
+     share (opening hours, a price) is handed out the same way, a part for each, such as another weekday; where there are no parts (a profile), have each agent put the old value back;
    - `stop`: its **stop point** for staging (leave it out if there is just one address, a local one, and agents may save
      there; for a job that only reads, also one that ends at a login form, write just "none, this job saves nothing"):
      the last safe click, named by its effect, for example "stop before the invoice goes to the client". Add the
@@ -124,10 +127,13 @@ hosts, and with a second URL also `guard-parity.js` with both (SKILL.md, "Hard o
    ```bash
    PLAYWRIGHT_MCP_OUTPUT_DIR=<output-dir>/agents/recon/pw playwright-cli -s=ux-<run-tag>-auth open --headed
    playwright-cli -s=ux-<run-tag>-auth run-code --filename=<output-dir>/guard-login.js   # see "Hosted login" below
-   playwright-cli -s=ux-<run-tag>-auth goto <login URL>
+   playwright-cli -s=ux-<run-tag>-auth goto <a page deep in the app that needs the login, or the login URL>
    # ask the user to log in as <account> in that window and tell you when done; never fill the form yourself.
    # Run NO command on this session until they say done (a snapshot would save the typed password);
    # then check with: playwright-cli --raw -s=ux-<run-tag>-auth eval "location.pathname"
+   # You opened a page deep in the app and now see another? Then people lose their place by signing in, which no agent
+   # can see (none types a password): add it to candidates.json as needs_validation, found_by ["recon"], with a picture
+   # of where it led
    playwright-cli -s=ux-<run-tag>-auth state-save <output-dir>/auth/<account>.json
    playwright-cli -s=ux-<run-tag>-auth close
    rm -rf <output-dir>/agents/recon/pw/*   # the CLI's own page copies from the login window
@@ -198,9 +204,9 @@ or if its snapshot differs noticeably in a black-box run.
 }
 ```
 
-Seed journey units in Phase 1, only for jobs the agents will get (outside `deep` the core ones). `build-prompts.cjs`
-adds the screen units in Phase 3. Screens in `app-map.md` that no journey reached get no units; the report's coverage
-section lists them as not reached.
+Seed journey units in Phase 1, only for jobs the agents will get (outside `deep` the core ones and those you name).
+`build-prompts.cjs` adds the screen units in Phase 3. Screens in `app-map.md` that no journey reached get no units; the
+report's coverage section lists them as not reached.
 
 State table, enforced by `validate.cjs --ledger`:
 

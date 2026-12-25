@@ -1,5 +1,5 @@
 {
-  "$comment": "One findings.json record of each kind. validate.cjs checks every field and says what is wrong. Leave a field out rather than setting it to null; only journey must be null when no job passes that part of the app, and location when there is no source. Optional: conditions (only what the problem needs beyond a normal visit, such as 'viewport 320x800; forced-colors active'), wcag (a list, required for domain a11y), prior (new, still-open or fixed, only when an earlier run exists), and part_of (the fingerprint of the finding whose fix also settles this record).",
+  "$comment": "One findings.json record of each kind. validate.cjs checks every field and says what is wrong. Leave a field out rather than setting it to null; only journey must be null when no job passes that part of the app, and location when there is no source. Optional: conditions (only what the problem needs beyond a normal visit, such as 'viewport 320x800; forced-colors active'), wcag (a list, required for domain a11y), prior (new, still-open or fixed, only when an earlier run exists), fix.tried (what an auditor changed on the open page to try the fix, and what it then saw), and part_of (the fingerprint of the finding whose fix also settles this record).",
   "examples": [
     {
       "verdict": "confirmed",

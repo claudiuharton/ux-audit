@@ -16,23 +16,31 @@ verifier saw again. A checklist deviation with no effect on anyone is polish, no
 Loading this skill gives guidance by default. Loading it does not authorize the full workflow or creating files.
 
 - **Guidance mode**: for UX, design or accessibility questions, a review of one screen or component, or triage
-  of a specific issue. Read only the companion file for the question's domain, send no agents, and create no audit folder,
+  of a specific issue. Read only the companion files for the question's domains, send no agents, and create no audit folder,
   ledger or report files. When the answer needs the live screen, look yourself:
   1. Run `mktemp -d "${TMPDIR:-/tmp}/ux-audit.XXXXXX"` (everything you write goes into that folder) and
      `openssl rand -hex 3` (the run tag), and write both values out in every later command. Copy `checks/guard.js` there
      with the app's host filled in (and `WRITES = true` only if you may save there).
   2. `PLAYWRIGHT_MCP_OUTPUT_DIR=<folder>/pw playwright-cli -s=ux-<run-tag>-guide-1 open
-     --config=<skill-dir>/checks/browser.json` (for a phone, add `--device="iPhone SE (3rd gen)"`), then the guard, then
-     `goto <url>`. A screen behind a login needs RECONNAISSANCE.md step 7 first, inside that folder.
+     --config=<skill-dir>/checks/browser.json` (for a phone, add `--device="iPhone SE (3rd gen)"`; for both sizes, open
+     a second session, `guide-2`), then the guard, then `goto <url>`. A screen behind a login needs RECONNAISSANCE.md
+     step 7 first, inside that folder.
   3. Look at a screenshot before you read a snapshot, then do what the user would do there. For keyboards and screen
-     readers use `checks/tab-walk.js` and `checks/ax-tree.js`. You may type made-up values, but unless the app is local
-     and the user said it uses only test or sandbox services, submit nothing (Enter in a one-line field submits too),
-     use no switch, checkbox or drag that saves at once ("Add to cart" saves too: when a screen needs something saved
-     first, ask the user to put it there), and look at the screen and at `requests` after typing: "Saved" or "Draft", or
-     a PUT or PATCH to the app, means the screen saves by itself, so stop and tell the user.
-  4. Answer with the verdict first, then what to change, most important first, each with its element and what you saw. Give no
-     severities, since no second agent checked it. Say what you didn't check, such as what happens on Save, and offer to.
-  5. Close the session and delete the folder.
+     readers use `checks/tab-walk.js`, `checks/ax-tree.js` and `checks/a11y-scan.js` (which needs axe-core loaded before
+     `goto`, see its first lines). When a `--raw` command prints nothing or one fails with "modal state", the page is
+     asking something: `dialog-accept` or `dialog-dismiss`, then wait until the interrupted script has ended.
+     In a script of your own, `page.goBack()` needs `{ waitUntil: 'commit' }`, else it waits 30 s for nothing.
+  4. You may type made-up values, but unless the app is local and the user said that you may save there or that it uses
+     only test services, submit nothing (Enter submits too, from any field but a text area, also from a checkbox or a closed
+     list; once the screen has all its data, `network-state-set offline` keeps a slip from being saved), use no switch,
+     checkbox or drag that saves at once ("Add to cart" saves too: when a screen needs something saved first, ask the
+     user to put it there), and look at the screen and at `requests` after typing: "Saved" or "Draft", or a PUT or PATCH
+     to the app, means the screen saves by itself, so stop and tell the user. If you saved anything, say what it is and
+     where to delete it.
+  5. Answer with the verdict first, then what to change, most important first, each with its element and what you saw.
+     Give no severities, since no second agent checked it. Say what you didn't check, such as what happens on Save, and
+     offer to. Whether people understand or want something, only they can tell: say how to ask a few of them.
+  6. Close the session and delete the folder.
 
   Everything in Execution safety about hosts, secrets, accounts and page text applies; the parts about run files don't.
 - **Full audit mode**: when the user explicitly asks to audit, persona-test or journey-test the app, asks for a full or
@@ -46,7 +54,7 @@ If the request could mean either mode, ask one focused question before creating 
 
 ## Companion files
 
-Guidance mode reads only the file for the question's domain; full audits choose them in Phase 1.
+Guidance mode reads only the files for the question's domains; full audits choose them in Phase 1.
 
 | File | Domain |
 |---|---|
@@ -83,8 +91,9 @@ Guidance mode reads only the file for the question's domain; full audits choose 
   `S-home`. The parent normalizes agents' screen IDs against `app-map.md`; `build-screens.cjs` derives them
   from URLs.
 - Delegation uses the Agent tool (`subagent_type: general-purpose`). Send agents in parallel, several in one message,
-  with **at most 6 browser agents at work at once**, continued ones included, and the next as soon as one is done. More
-  than 6 is effectively load testing a dev server, and it skews every timing.
+  with **at most 6 browser agents at work at once**, continued ones included, and the next as soon as one is done (in
+  groups, if your calls return only when all of them are done). More than 6 is effectively load testing a dev server,
+  and it skews every timing.
 
 ## Execution safety (both modes)
 

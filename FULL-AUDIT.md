@@ -27,11 +27,11 @@ Resolve these before reconnaissance:
 - **Build type**: whether the primary URL serves a dev build (for example `next dev` or `vite`) or a
   production build. Timing findings from a dev build are `needs_validation` until measured on a production
   build.
-- **App name**: a stable identifier from the repo's main folder (not a worktree's) in lowercase letters, digits and
-  dashes (`my-app`), or the host name plus port (`localhost-3000`). A prior run counts only if its primary URL has the
-  same host and port and it has a final `run_status` (a run still `running` may be another audit in progress: if one has
-  the same host and port, tell the user before going on, since two runs share the test accounts and double the load on
-  the app).
+- **App name**: a stable identifier from the repo's main folder (not a worktree's), or from its package if that says
+  nothing (`repo`), in lowercase letters, digits and dashes (`my-app`), or the host name plus port (`localhost-3000`). A
+  prior run counts only if its primary URL has the same host and port and it has a final `run_status` (a run still
+  `running` may be another audit in progress: if one has the same host and port, tell the user before going on, since
+  two runs share the test accounts and double the load on the app).
 - **Output directory**: a new folder outside the target, with no space in its path. The default is
   `~/ux-audit/<app-name>/run-<N>`; create it with `mkdir -p -m 700 ~/ux-audit/<app-name> && mkdir -m 700
   ~/ux-audit/<app-name>/run-<N>` (no `-p` on the last part) and take the next N if it already exists, so two runs never
@@ -95,23 +95,23 @@ When the user **only wants two addresses compared**:
 - Set `writes` to `none`, unless agents may save on both. Then set it as for the first URL, name what they may save in
   `approved_writes` and give every job a `stop`, both also when the two are local. A record that a job starts from has
   to exist on both.
-- Mark as `core` only what people can't do without, since the severity depends on it, and name all jobs after the agent's
-  ID (`lens-parity-member-w1:J-a,J-b`), or it gets only the core ones. The same goes for a verifier.
+- Mark every job as `core`, since `standard` gives the agents no others.
 
 ### The plan needs a yes
 
 At the end of Phase 1, show the user the jobs with their situations, why each matters and stop points, roles, lenses,
-auditors, the planned agent count against the cap, how long that takes and what it uses (in tests 10 agents took under 2
-hours and 1 million output tokens, 16 that had to share logins, one after another, 5 hours and 3 million, 22 to 27
-agents 4 to 8 hours and 5 million), and ask whether analytics or support complaints point to other jobs or screens. Also
-show whether local uses only test services (otherwise it gets no writes, like staging), and the staging writes you'd
-like (default: none). Close any session you still have open (`ux-<run-tag>-recon` included), then **wait for their yes**
-before Phase 2. If the request already approved the plan in advance ("don't wait for me"), write the plan to `PLAN.md`,
-take the defaults for anything it didn't settle (no staging writes, no writes on local unless the user said it uses test
-services; with no one to log in, run logged out, mark login-only units `deferred` with reason `no_login` and say so in
-Limits), and go on. With no one to ask and no advance approval, stop after Phase 1 and report the plan. Record what was
-approved in `run-metadata.json`. If verification later runs out of planned verifiers, set `run_status: "incomplete"` and
-list the unverified fingerprints. An unverified candidate is never reported as a finding.
+auditors, the planned agent count against the cap, how long that takes and what it uses (in tests on small apps 10
+agents took under 2 hours and 1 million output tokens, 16 that had to share logins, one after another, 5 hours and 3
+million, 22 to 27 agents 4 to 8 hours and 5 million; it takes longer when the computer is busy with other work), and ask
+whether analytics or support complaints point to other jobs or screens. Also show whether local uses only test services
+(otherwise it gets no writes, like staging), and the staging writes you'd like (default: none). Close any session you
+still have open (`ux-<run-tag>-recon` included), then **wait for their yes** before Phase 2. If the request already
+approved the plan in advance ("don't wait for me"), write the plan to `PLAN.md`, take the defaults for anything it
+didn't settle (no staging writes, no writes on local unless the user said it uses test services; with no one to log in,
+run logged out, mark login-only units `deferred` with reason `no_login` and say so in Limits), and go on. With no one to
+ask and no advance approval, stop after Phase 1 and report the plan. Record what was approved in `run-metadata.json`. If
+verification later runs out of planned verifiers, set `run_status: "incomplete"` and list the unverified fingerprints.
+An unverified candidate is never reported as a finding.
 
 ### Coverage and prior runs
 

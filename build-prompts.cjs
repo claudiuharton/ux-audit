@@ -116,7 +116,7 @@ function buildPrompts(outDir, wanted) {
         fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, 'repeats.txt'), right); // for step 2 and build-report.cjs
       } else {
         if (!has(`agents/${id}/steps.jsonl`)) throw new Error(`${id} has no steps.jsonl yet: its blind run comes first`);
-        const mine = read('candidates.json').filter(c => c.verifier === id), own = mine.find(c => c.found_by.includes(id));
+        const mine = read('candidates.json').filter(c => c.verifier === id), own = mine.find(c => (c.found_by || []).includes(id));
         if (!mine.length) throw new Error(`no record in candidates.json has "verifier": "${id}"`);
         if (own) throw new Error(`${id} found ${own.fingerprint} itself: give it to another verifier`);
         const two = b && L.lens !== 'parity' && mine.find(c => c.only_on); if (two) throw new Error(`${two.fingerprint} has only_on, so its verifier must see both addresses: give it to one that repeats a lens-parity agent`);

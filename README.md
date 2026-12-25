@@ -8,6 +8,9 @@ steps to reproduce, a severity and the smallest fix that works.
 
 It works on local, staging, dev and QA URLs. It declines production sites and apps that aren't yours.
 
+**[See it at work](https://claudiuharton.github.io/ux-audit/)**: try a small app with a real bug, see what you can ask and what
+you get back, and read a complete example report.
+
 ## Requirements
 
 - Claude Code
@@ -47,9 +50,10 @@ or 8 agents and 2 to 4 hours.
 | `standard` (default) | quick, plus power user, phone and AI assistant | 48 |
 | `deep` | same as standard, with all jobs and a second wave | 80 |
 
-Audits send many agents, so they use a lot of tokens and time. In tests, a `quick` run took 10 to 16 agents, 2 to 5
-hours and 1 to 3 million output tokens, a `standard` or `deep` one 22 to 27 agents, 4 to 8 hours and about 5 million. The skill
-shows you the jobs, the personas and the planned agent count, and waits for your yes before it sends the persona agents.
+Audits send many agents, so they use a lot of tokens and time. In tests on small apps, a `quick` run took 10 to 16
+agents, 2 to 5 hours (6.5 on an overloaded computer) and 1 to 3 million output tokens, a `standard` or `deep` one 22 to
+27 agents, 4 to 8 hours and about 5 million. A larger app takes more agents, up to the cap. The skill shows you the
+jobs, the personas and the planned agent count, and waits for your yes before it sends the persona agents.
 
 For a quick look at one screen, just ask: "Is the signup form OK for keyboard-only users?" That skips the full audit and
 writes no report.
@@ -63,8 +67,8 @@ A full audit writes to `~/ux-audit/<app-name>/run-<N>/`:
 - `NEEDS-VALIDATION.md`: open questions that need real users, each with a test and often a small fix that spares you the test
 - `findings.json`: the same results as data, shaped like `record-examples.json`
 
-Run it again later and it re-checks the earlier findings and marks them fixed, still open or new. For that check alone, ask
-"Are the problems from the last audit gone?" In a test, 25 findings took 7 agents and 70 minutes.
+Run it again later and it re-checks the earlier findings, marks each as fixed or still open, and adds what is new. For
+that check alone, ask "Are the problems from the last audit gone?" In a test, 24 findings took 7 agents and 70 minutes.
 
 ## Safety
 
@@ -103,6 +107,7 @@ JSON" lines they print are expected.
 | `checks/` | Browser scripts and settings: host guard, accessibility scan (with axe-core), screen-reader view, Tab walk, color-blindness filter |
 | `build-prompts.cjs`, `merge-results.cjs`, `build-screens.cjs`, `validate.cjs`, `build-report.cjs` | Write each agent's instructions, collect the results, build the screen list, validate the findings, write the reports |
 | `evals/` | Test prompts, a small fixture app and graders |
+| `docs/` | The [presentation page](https://claudiuharton.github.io/ux-audit/) with the example report. The skill itself doesn't use it |
 
 ## Credits
 

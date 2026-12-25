@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffd21f" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111314" media="(prefers-color-scheme: dark)">
+<title>ux-audit: see where people get stuck in your app</title>
+<meta name="description" content="A free skill for Claude Code. AI testers do real jobs in your running web app, other agents repeat every problem they hit, and you get a report with a picture, the cause and a fix for each one.">
+<link rel="canonical" href="https://claudiuharton.github.io/ux-audit/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://claudiuharton.github.io/ux-audit/">
+<meta property="og:title" content="See where people get stuck in your app">
+<meta property="og:description" content="ux-audit is a free skill for Claude Code. AI testers use your running web app and you get a report with a picture, the cause and a fix for each problem.">
+<meta property="og:image" content="https://claudiuharton.github.io/ux-audit/card.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="page.js" defer></script>
+<noscript><style>[role="tabpanel"][hidden] { display: block; margin-top: 48px; } .needs-script, .tabs { display: none; } .ask { display: block; max-width: 760px; }</style></noscript>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<div class="band">
+  <header class="wrap top">
+    <a class="name" href="./">ux-audit</a>
+    <nav aria-label="On this page">
+      <ul>
+        <li><a href="#ask">Ask</a></li>
+        <li><a href="#report">Report</a></li>
+        <li><a href="#results">Results</a></li>
+        <li><a href="#install">Install</a></li>
+        <li><a href="https://github.com/claudiuharton/ux-audit">GitHub</a></li>
+      </ul>
+    </nav>
+  </header>
+</div>
+
+<main id="main">
+<div class="band hero">
+  <div class="wrap">
+    <h1>See where people get stuck in your app</h1>
+    <div class="row">
+      <p class="lead">ux-audit is a free skill for <a href="https://claude.com/claude-code">Claude Code</a>. AI testers do real jobs in your running web app, other agents repeat every problem they hit, and you get a report with pictures, causes and fixes.</p>
+      <p class="go"><a class="button" href="#install">Install the skill</a> <a href="example/">Read an example report</a></p>
+    </div>
+  </div>
+</div>
+
+<section class="try" id="try" aria-labelledby="try-title">
+  <div class="wrap">
+    <h2 id="try-title">Try it on a broken app</h2>
+    <div class="say">
+      <p id="say" role="status">You work in a bicycle workshop. Rosa’s bike is finished: drag her card to Ready, or press the button. <noscript>(This part needs JavaScript.)</noscript></p>
+      <button class="button needs-script" id="act" type="button">Drag it for me</button>
+    </div>
+    <div class="app">
+      <p class="app-top">Bell Lane Cycles</p>
+      <form id="search" role="search">
+        <label for="q">Search</label>
+        <input id="q" type="search" value="rosa" autocomplete="off" spellcheck="false">
+        <span id="found">1 repair found</span>
+      </form>
+      <div class="columns" id="columns">
+        <section class="column" data-stage="booked"><h3>Booked in <span>1</span></h3><ul><li class="card"><b>Rosa Lindgren</b> Ridgeback Comet, blue</li></ul></section>
+        <section class="column" data-stage="repair"><h3>In repair <span>0</span></h3><ul></ul></section>
+        <section class="column" data-stage="ready"><h3>Ready <span>0</span></h3><ul></ul></section>
+      </div>
+      <p class="toast" id="toast" aria-hidden="true"></p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="trail" aria-labelledby="trail-title">
+  <figure class="quote">
+    <blockquote><p>“I believed the board, <mark>and it was not true.</mark>”</p></blockquote>
+    <figcaption>An AI tester in the role of a daily user, after the same drag in a trial run on this app</figcaption>
+  </figure>
+  <div class="part">
+    <h2 id="trail-title">What became of that one problem</h2>
+    <ol class="steps">
+      <li>
+        <div>
+          <h3>An auditor finds the cause</h3>
+          <p>If your code is at hand, it names the place. Here the app counts a card’s place among the cards on show, then looks up that place in the full column, which also holds the cards the search has hidden.</p>
+        </div>
+        <figure class="code">
+          <figcaption>public/board.js, line 182</figcaption>
+<pre translate="no" tabindex="0" role="region" aria-label="Code of the example app"><code translate="no">const { element, from, index } = dragged;
+const { stage } = column.dataset;
+if (stage === from) return;
+<mark>const repair = inStage(from)[index];</mark></code></pre>
+        </figure>
+      </li>
+      <li>
+        <div>
+          <h3>A checker walks into it</h3>
+          <p>It gets the same job in a fresh browser and isn’t told about any problem. Only what a second agent has seen as well gets into the report as confirmed.</p>
+        </div>
+        <div class="trio">
+          <figure>
+            <img class="shot" src="pictures/checker-1.webp" width="250" height="215" loading="lazy" alt="Column Ready, one card: Rosa Lindgren, Ridgeback Comet, not told yet.">
+            <figcaption>Right after the drag. The message says “Moved to Ready”.</figcaption>
+          </figure>
+          <figure>
+            <img class="shot" src="pictures/checker-2.webp" width="250" height="215" loading="lazy" alt="Column Booked in, the first card: Rosa Lindgren, Ridgeback Comet, due Wednesday.">
+            <figcaption>Half a minute later her card is back where it was.</figcaption>
+          </figure>
+          <figure>
+            <img class="shot" src="pictures/checker-3.webp" width="250" height="215" loading="lazy" alt="Column Ready, one card: Ivor Lund, Dawes Galaxy, not told yet.">
+            <figcaption>In Ready stands a bike that nobody had touched.</figcaption>
+          </figure>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h3>The report says what to do</h3>
+          <p>Three agents rate each problem on their own. This one came out as the most serious of 54, so it stands at the top.</p>
+        </div>
+        <div class="finding">
+          <p class="level critical">Critical</p>
+          <h4>Dragging a card moves a different repair while a search or a mechanic is chosen</h4>
+          <dl>
+            <div><dt>Who it hurts</dt><dd>A bike nobody has worked on is shown as ready, and its owner may be asked to come in. The message on the screen says that all is well.</dd></div>
+            <div><dt>Fix</dt><dd>Find the dragged repair by the number on its card, as the ‘Move’ button does, not by its place in the column.</dd></div>
+            <div><dt>Check the fix</dt><dd>Five steps that repeat the problem, for you or for the next run.</dd></div>
+          </dl>
+          <p><a href="example/#f1">See it in the example report</a></p>
+        </div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="part field" id="ask" aria-labelledby="ask-title">
+  <div class="wrap">
+    <h2 id="ask-title">Ask in your own words</h2>
+    <p class="intro">Start your app, open Claude Code and say what you want to know. The skill picks the size of the check to match. These answers come from trial runs on made-up apps, shortened.</p>
+    <div class="ask">
+      <div class="tabs" role="tablist" aria-orientation="vertical" aria-label="What you can ask">
+        <button type="button" role="tab" id="tab-full" aria-selected="true">Audit the whole app</button>
+        <button type="button" role="tab" id="tab-look" aria-selected="false" tabindex="-1">Look at one screen</button>
+        <button type="button" role="tab" id="tab-compare" aria-selected="false" tabindex="-1">Compare two versions</button>
+        <button type="button" role="tab" id="tab-again" aria-selected="false" tabindex="-1">Check my fixes</button>
+      </div>
+      <div>
+        <div role="tabpanel" aria-labelledby="tab-full" tabindex="0">
+          <div class="chat">
+            <p class="you"><span class="sr">You: </span><code translate="no">/ux-audit http://localhost:3000 deep</code></p>
+            <div class="claude"><span class="sr">Claude: </span>
+              <p>I’ve looked around the app and read its description. This is my plan:</p>
+              <dl class="plan">
+                <dt>Jobs</dt><dd>8, such as “Book in a repair for a customer at the counter” and “Look up older repairs when somebody rings”</dd>
+                <dt>Testers</dt><dd>First-time user, daily user, phone user, keyboard only, edge cases, AI assistant</dd>
+                <dt>Agents</dt><dd>22 of at most 80, about 4 to 6 hours</dd>
+                <dt>Saves</dt><dd>Only records marked <code translate="no">1e41fa-</code>, so that you can find and delete them</dd>
+              </dl>
+              <p>Shall I start?</p>
+            </div>
+            <p class="you"><span class="sr">You: </span>Yes. Keep every day in the opening hours open.</p>
+            <div class="claude"><span class="sr">Claude: </span>
+              <p>54 problems: 1 critical, 9 high, 27 medium, 17 low. The worst fault is dragging a card while a search or a mechanic is chosen: a different repair moves, and the message says that all went well. The run took 25 agents and 7.5 hours.</p>
+            </div>
+          </div>
+          <dl class="facts">
+            <div><dt>Agents</dt><dd>10 to 27, you see the plan first</dd></div>
+            <div><dt>Time in trials</dt><dd>2 to 8 hours</dd></div>
+            <div><dt>You get</dt><dd>A report in four files</dd></div>
+          </dl>
+        </div>
+        <div role="tabpanel" aria-labelledby="tab-look" tabindex="0" hidden>
+          <div class="chat">
+            <p class="you"><span class="sr">You: </span>Is the booking form OK for keyboard-only users? <span translate="no">http://localhost:3000/new</span> It’s a local copy with test data, so save what you like.</p>
+            <div class="claude"><span class="sr">Claude: </span>
+              <p>Almost. With the keyboard alone I could reach and use every control, in a sensible order and with a clear focus ring. Two things need fixing:</p>
+              <p><strong>When a save is refused, the focus stays on “Book in the repair”.</strong> In a small laptop window the screen looks as if nothing had happened, and getting back to the wrong field takes 12 presses of Shift+Tab. Move the focus to the first wrong field. I tried it in five window sizes, and the field and its message were in view each time.</p>
+              <p><strong>The browser’s Back throws away a half-filled form without asking.</strong> Show your “Leave without saving?” question there too, as the menu links do.</p>
+              <p>My two test bookings are still on the board: #1046 and #1047. I tested only in Chrome and without a real screen reader.</p>
+            </div>
+
+          </div>
+          <dl class="facts">
+            <div><dt>Agents</dt><dd>None besides Claude itself</dd></div>
+            <div><dt>Time in trials</dt><dd>17 minutes</dd></div>
+            <div><dt>You get</dt><dd>An answer in the chat, no files</dd></div>
+          </dl>
+        </div>
+        <div role="tabpanel" aria-labelledby="tab-compare" tabindex="0" hidden>
+          <div class="chat">
+            <p class="you"><span class="sr">You: </span><code translate="no">/ux-audit http://localhost:3000 https://staging.example.com</code> Only tell me what differs.</p>
+            <div class="claude"><span class="sr">Claude: </span>
+              <p>The new release isn’t ready to go live. Members can’t book a court on it at all, because the last step asks them to confirm hall rules that the page doesn’t show, and it drops a new address although the page says that it was saved.</p>
+              <p>Its price page names lower evening prices than a booking charges, and its list of bookings shows every time an hour too early: fix at least these four before the release.</p>
+            </div>
+          </div>
+          <dl class="facts">
+            <div><dt>Agents</dt><dd>7 or 8</dd></div>
+            <div><dt>Time in trials</dt><dd>2 to 4 hours</dd></div>
+            <div><dt>You get</dt><dd>The differences first, then what both share</dd></div>
+          </dl>
+        </div>
+        <div role="tabpanel" aria-labelledby="tab-again" tabindex="0" hidden>
+          <div class="chat">
+            <p class="you"><span class="sr">You: </span>I fixed the critical and high problems from the last audit. Are they gone?</p>
+            <div class="claude"><span class="sr">Claude: </span>
+              <p>Of the 24 critical and high problems in the last report, 20 are gone, three are still there and one is half fixed.</p>
+              <p>The half-fixed one comes first: confirming a booking twice is safe now, but on a slow connection a double tap on ‘Save payment’ still records a part payment twice, so the books show more than the customer paid.</p>
+            </div>
+          </div>
+          <dl class="facts">
+            <div><dt>Agents</dt><dd>7 for 24 problems</dd></div>
+            <div><dt>Time in trials</dt><dd>70 minutes</dd></div>
+            <div><dt>You get</dt><dd>Each earlier problem as fixed or still open</dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap part" id="testers" aria-labelledby="testers-title">
+  <h2 id="testers-title">Six kinds of user, each out to get stuck</h2>
+  <p class="intro">Every tester gets a browser of its own and writes down what it did, what it expected and what confused it. The quotes are from such notes in the trial run on the workshop app; the links show what the report made of them.</p>
+  <ul class="testers">
+    <li><img class="shot" src="pictures/first-time.webp" width="360" height="225" loading="lazy" alt="Two photos of a repair: the first shows the bike, the second is an empty box that says Uploading.">
+      <div><h3>First-time user</h3><p>Has never seen the app and takes every label at its word.</p></div>
+      <div><blockquote>“Three times the same; the app says it is busy and never says that it refused the picture”</blockquote><p><a href="example/#f9">Photos from a phone are never saved</a></p></div></li>
+    <li><img class="shot" src="pictures/daily.webp" width="288" height="180" loading="lazy" alt="Daniel Osei’s card in the Ready column, not told yet.">
+      <div><h3>Daily user</h3><p>Knows the app, is in a hurry and wants the shortest way.</p></div>
+      <div><blockquote>“My drag moved somebody else’s repair and nothing told me.”</blockquote><p><a href="example/#f1">Dragging moves a different repair</a></p></div></li>
+    <li><img class="shot" src="pictures/phone.webp" width="375" height="234" loading="lazy" alt="The booking form on a phone in dark mode. The field for the customer is empty.">
+      <div><h3>Phone user</h3><p>Small phone, dark mode, slow network, one hand.</p></div>
+      <div><blockquote>“I now type the same customer for the third time while they stand in front of me”</blockquote><p><a href="example/#f7">The Back button throws a booking away</a></p></div></li>
+    <li><img class="shot" src="pictures/keyboard.webp" width="360" height="225" loading="lazy" alt="The history of a repair with two lines: one change and Booked in.">
+      <div><h3>Keyboard only</h3><p>Never touches the mouse and goes by what a screen reader would say.</p></div>
+      <div><blockquote>“I look for what the other person changed and find nothing”</blockquote><p><a href="example/#f2">A second change is refused, and somebody else gets the blame</a></p></div></li>
+    <li><img class="shot" src="pictures/edge-cases.webp" width="493" height="308" loading="lazy" alt="Two messages, one under the other: Robin 3 removed, and Priya removed.">
+      <div><h3>Edge cases</h3><p>Double clicks, two tabs, odd input, a connection that drops.</p></div>
+      <div><blockquote>“A double-click has thrown out somebody who still works here”</blockquote><p><a href="example/#f4">One press removes a mechanic, without a question</a></p></div></li>
+    <li><img class="shot" src="pictures/assistant.webp" width="360" height="225" loading="lazy" alt="The photos of a repair after loading the page again: only one is there.">
+      <div><h3>AI assistant</h3><p>Does the job for its user, from the text of the page alone.</p></div>
+      <div><blockquote>“I had to reload to learn that the picture was not kept, and I still don’t know the reason”</blockquote><p><a href="example/#f9">The same photo problem, met another way</a></p></div></li>
+  </ul>
+</section>
+
+<section class="part field" id="report" aria-labelledby="report-title">
+  <div class="wrap">
+    <h2 id="report-title">First you learn whether people can do their jobs</h2>
+    <p class="intro">This table opens the report on the workshop app. Each cell is the worst result of everybody who tried the job that way, with the numbers of the problems behind it. The last job was added on the way, for the keyboard user only.</p>
+    <div class="scroll" role="region" aria-label="Jobs and testers" tabindex="0">
+<table class="jobs">
+<thead><tr><th scope="col">Job</th><th scope="col">First-time user</th><th scope="col">Daily user</th><th scope="col">Phone user</th><th scope="col">Keyboard only</th><th scope="col">Edge cases</th><th scope="col">AI assistant</th></tr></thead>
+<tbody>
+<tr><th scope="row">Book in a repair for a customer at the counter</th><td><span class="so-so">With trouble</span> <small>F17, F35, F13</small></td><td><span class="so-so">With trouble</span> <small>F35</small></td><td><span class="so-so">With trouble</span> <small>F7, F17, F19 and 1 more</small></td><td><span class="so-so">With trouble</span> <small>F17</small></td><td><span class="so-so">With trouble</span> <small>F7, F11, F35 and 1 more</small></td><td><span class="so-so">With trouble</span> <small>F17</small></td></tr>
+<tr><th scope="row">Correct the estimate and what is to be done</th><td><span class="so-so">With trouble</span> <small>F2, F18</small></td><td><span class="so-so">With trouble</span> <small>F2</small></td><td><span class="so-so">With trouble</span> <small>F7, F11</small></td><td><span class="so-so">With trouble</span> <small>F2</small></td><td><span class="so-so">With trouble</span> <small>F7, F8, F13 and 3 more</small></td><td><span class="so-so">With trouble</span> <small>F2</small></td></tr>
+<tr><th scope="row">Mark a repair as ready and note that the customer knows</th><td><span class="so-so">With trouble</span> <small>F12, F16, F30</small></td><td><span class="no">Failed</span> <small>F1, F16</small></td><td><span class="so-so">With trouble</span> <small>F12, F16, F30</small></td><td><span class="so-so">With trouble</span> <small>F3, F16, F30 and 1 more</small></td><td><span class="so-so">With trouble</span> <small>F1, F16, F21 and 2 more</small></td><td><span class="so-so">With trouble</span> <small>F42</small></td></tr>
+<tr><th scope="row">Look up older repairs when somebody rings</th><td><span class="so-so">With trouble</span> <small>F11, F29</small></td><td><span class="so-so">With trouble</span> <small>F11, F29</small></td><td><span class="so-so">With trouble</span> <small>F11</small></td><td><span class="so-so">With trouble</span> <small>F11</small></td><td><span class="so-so">With trouble</span> <small>F11, F13, F29</small></td><td><span class="so-so">With trouble</span> <small>F11, F29</small></td></tr>
+<tr><th scope="row">Keep photos of damage with a repair</th><td><span class="no">Gave up</span> <small>F9, F47</small></td><td><span class="so-so">With trouble</span> <small>F9, F48</small></td><td><span class="so-so">With trouble</span> <small>F9, F49</small></td><td><span class="no">Gave up</span> <small>F9</small></td><td><span class="no">Failed</span> <small>F9, F28, F47</small></td><td><span class="so-so">With trouble</span> <small>F9, F50</small></td></tr>
+<tr><th scope="row">Cancel a repair, then take it up again</th><td><span class="so-so">With trouble</span> <small>F35, F36</small></td><td><span class="so-so">With trouble</span> <small>F35, F36</small></td><td>Done</td><td><span class="so-so">With trouble</span> <small>F36</small></td><td><span class="so-so">With trouble</span> <small>F10, F13</small></td><td><span class="so-so">With trouble</span> <small>F36</small></td></tr>
+<tr><th scope="row">Read the figures at the end of the month</th><td>Done</td><td>Done</td><td><span class="so-so">With trouble</span> <small>F5, F25</small></td><td>Done</td><td>Done</td><td><span class="so-so">With trouble</span> <small>F52</small></td></tr>
+<tr><th scope="row">Take a mechanic off the list and change a closing time</th><td><span class="so-so">With trouble</span> <small>F4</small></td><td><span class="so-so">With trouble</span> <small>F4</small></td><td><span class="so-so">With trouble</span> <small>F4, F7, F24</small></td><td><span class="so-so">With trouble</span> <small>F4</small></td><td><span class="so-so">With trouble</span> <small>F1, F4, F6 and 4 more</small></td><td><span class="so-so">With trouble</span> <small>F4</small></td></tr>
+<tr><th scope="row">Show a customer a photo taken when the bike came in</th><td><span class="none">Not tried</span></td><td><span class="none">Not tried</span></td><td><span class="none">Not tried</span></td><td><span class="so-so">With trouble</span> <small>F15</small></td><td><span class="none">Not tried</span></td><td><span class="none">Not tried</span></td></tr>
+</tbody></table>
+    </div>
+    <p class="files-intro">A full audit writes four files into a folder of its own, <code translate="no">~/ux-audit/your-app/run-1/</code>:</p>
+    <dl class="files">
+      <div><dt><code translate="no">REPORT.md</code></dt><dd>Who got through, what works, and what to fix in which order</dd></div>
+      <div><dt><code translate="no">FINDINGS-DETAIL.md</code></dt><dd>Every confirmed problem with its picture, cause, fix and steps to check that fix</dd></div>
+      <div><dt><code translate="no">NEEDS-VALIDATION.md</code></dt><dd>What only real people can tell you, with a short test for each question</dd></div>
+      <div><dt><code translate="no">findings.json</code></dt><dd>The same results as data. To get something fixed, just say “Fix F1 and&nbsp;F9”</dd></div>
+    </dl>
+    <p><a class="button" href="example/">Read the example report</a></p>
+  </div>
+</section>
+
+<section class="wrap part" id="results" aria-labelledby="results-title">
+  <h2 id="results-title">126 of 144 planted problems found</h2>
+  <p class="intro">To see what the skill misses, problems were built into small made-up apps on purpose. The testers didn’t know. In eight trial runs they found 126 of 144, saw 13 more in part and missed 5. Three runs repeated an earlier one with the corrected skill, so 92 of the 144 problems are different ones. One problem they reported was a false alarm.</p>
+  <div class="runs">
+<p class="key" aria-hidden="true"><span><b class="f"></b> found</span><span><b class="p"></b> found in part</span><span><b class="m"></b> missed</span></p>
+<table>
+<thead><tr><th scope="col">Trial run</th><th scope="col"><span class="sr">Picture of the result</span></th><th scope="col">Found</th><th scope="col">In part</th><th scope="col">Missed</th></tr></thead>
+<tbody>
+<tr><th scope="row">Equipment hire desk<small>standard</small></th><td><span class="bar" role="img" aria-label="26 found, 4 in part, 0 missed"><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="p"></b><b class="p"></b><b class="p"></b><b class="p"></b></span></td><td>26 of 30</td><td>4</td><td>0</td></tr>
+<tr><th scope="row">Equipment hire desk<small>standard, corrected skill</small></th><td><span class="bar" role="img" aria-label="27 found, 2 in part, 1 missed"><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="p"></b><b class="p"></b><b class="m"></b></span></td><td>27 of 30</td><td>2</td><td>1</td></tr>
+<tr><th scope="row">Plant shop<small>quick</small></th><td><span class="bar" role="img" aria-label="22 found, 4 in part, 2 missed"><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="p"></b><b class="p"></b><b class="p"></b><b class="p"></b><b class="m"></b><b class="m"></b></span></td><td>22 of 28</td><td>4</td><td>2</td></tr>
+<tr><th scope="row">Sports centre<small>quick</small></th><td><span class="bar" role="img" aria-label="13 found, 1 in part, 0 missed"><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="p"></b></span></td><td>13 of 14</td><td>1</td><td>0</td></tr>
+<tr><th scope="row">Sports centre, old against new version<small>only the differences</small></th><td><span class="bar" role="img" aria-label="7 found, 0 in part, 1 missed"><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="m"></b></span></td><td>7 of 8</td><td>0</td><td>1</td></tr>
+<tr><th scope="row">The same comparison<small>corrected skill</small></th><td><span class="bar" role="img" aria-label="7 found, 0 in part, 1 missed"><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="m"></b></span></td><td>7 of 8</td><td>0</td><td>1</td></tr>
+<tr><th scope="row">Bicycle workshop<small>deep</small></th><td><span class="bar" role="img" aria-label="11 found, 1 in part, 0 missed"><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="p"></b></span></td><td>11 of 12</td><td>1</td><td>0</td></tr>
+<tr><th scope="row">Sports centre<small>quick, corrected skill</small></th><td><span class="bar" role="img" aria-label="13 found, 1 in part, 0 missed"><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="f"></b><b class="p"></b></span></td><td>13 of 14</td><td>1</td><td>0</td></tr>
+</tbody></table>
+  </div>
+  <p class="intro">AI testers finish tasks more easily than people do, and they all think alike. So where one of them fails, look closely; where they all get through, your users may still get stuck. Use the skill next to tests with real people, not instead of them.</p>
+</section>
+
+<section class="part field" id="time" aria-labelledby="time-title">
+  <div class="wrap">
+    <h2 id="time-title">Plan for hours, not minutes</h2>
+    <p class="intro">Many agents work for one report, and they count towards your Claude usage. You see the planned number before anything starts; a run can need a few more. These figures come from trials on small apps; a larger one takes more agents, up to the limit. On an overloaded computer a quick run took 6.5 hours.</p>
+    <div class="scroll" role="region" aria-label="Sizes of an audit" tabindex="0">
+      <table class="sizes">
+        <thead><tr><th scope="col">Size</th><th scope="col">Agents</th><th scope="col">Time</th><th scope="col">Output tokens</th><th scope="col">Who tests</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><code translate="no">quick</code></th><td>10 to 16, at most 24</td><td>2 to 5 hours</td><td>1 to 3 million</td><td>First-time user, keyboard only, edge cases</td></tr>
+          <tr><th scope="row"><code translate="no">standard</code>, if you don’t say</th><td>22 to 27, at most 48</td><td>4 to 6 hours</td><td>5 to 6 million</td><td>All six</td></tr>
+          <tr><th scope="row"><code translate="no">deep</code></th><td>25, at most 80</td><td>7.5 hours</td><td>4.5 million</td><td>All six, also with the less important jobs, then a second round for the gaps</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="wrap part" id="rules" aria-labelledby="rules-title">
+  <h2 id="rules-title">It stays where you let it</h2>
+  <ul class="rules">
+    <li><h3>Only your own test addresses</h3><p>It works on local, staging, dev and QA addresses. It declines live sites and apps that aren’t yours.</p></li>
+    <li><h3>Nothing big without your yes</h3><p>You see the jobs, the testers and what they may save before the first one starts. What they save stays in your app, and the report lists it so that you can delete it.</p></li>
+    <li><h3>You log in yourself</h3><p>A browser window opens for you. The agents are told never to type or read a password, a key or a card number.</p></li>
+    <li><h3>Other sites are blocked</h3><p>A guard in every test browser stops pages and writes to hosts you didn’t allow. Its known limits stand at the top of <a href="https://github.com/claudiuharton/ux-audit/blob/main/checks/guard.js">its code</a>.</p></li>
+    <li><h3>Your code stays as it is</h3><p>The audit suggests fixes and changes no code. You decide which ones to make.</p></li>
+    <li><h3>Saved logins are deleted</h3><p>They go at the end of the run, with the copies of the pages. If a run breaks off, delete <code translate="no">auth/</code> and <code translate="no">agents/*/pw/</code> in its folder yourself. The report and its pictures stay on your computer.</p></li>
+  </ul>
+</section>
+</main>
+
+<section class="band part install" id="install" aria-labelledby="install-title">
+  <div class="wrap">
+    <h2 id="install-title">Install it in three steps</h2>
+    <p class="intro">You need <a href="https://claude.com/claude-code">Claude Code</a> and Node.js.</p>
+    <ol>
+      <li><h3>Let Claude drive a browser</h3>
+        <div class="command"><pre translate="no" tabindex="0" role="region" aria-label="Commands for the browser"><code id="c1">npm install -g @playwright/cli
+playwright-cli install-browser</code></pre><button class="needs-script" type="button" data-copy="c1" aria-describedby="c1">Copy</button></div></li>
+      <li><h3>Get the skill</h3>
+        <div class="command"><pre translate="no" tabindex="0" role="region" aria-label="Command for the skill"><code id="c2">git clone https://github.com/claudiuharton/ux-audit.git ~/.claude/skills/ux-audit</code></pre><button class="needs-script" type="button" data-copy="c2" aria-describedby="c2">Copy</button></div></li>
+      <li><h3>Start your app, then ask in Claude Code</h3>
+        <div class="command"><pre translate="no" tabindex="0" role="region" aria-label="What to type in Claude Code"><code id="c3">/ux-audit http://localhost:3000</code></pre><button class="needs-script" type="button" data-copy="c3" aria-describedby="c3">Copy</button></div></li>
+    </ol>
+    <p class="intro">Put your own app’s address in place of <code translate="no">http://localhost:3000</code>.</p>
+    <p class="sr" id="copied" role="status"></p>
+  </div>
+</section>
+
+<footer class="wrap foot">
+  <p><a href="https://github.com/claudiuharton/ux-audit">ux-audit on GitHub</a>, free under the MIT license. It includes <a href="https://github.com/dequelabs/axe-core">axe-core</a> by Deque Systems under the Mozilla Public License 2.0.</p>
+  <p>Bell Lane Cycles, its customers and their bikes are made up.</p>
+</footer>
+</body>
+</html>
