@@ -101,9 +101,10 @@ TASK
    keep what works there today (messages, other forms, what gets printed, the steps before and after) and really take the input that
    failed; a color needs its contrast where it will stand; and say what the screen shows in each state the fix creates (nothing
    chosen yet, waiting, refused) and what the server has to do that it doesn't do yet. If it builds on the fix of another problem,
-   name that one by its fingerprint, which the report turns into its number. When the owner has to decide something (a price, a rule, who may do what), say so in the fix and
-   suggest an answer. If you also tried the fix on the open page (its text, style or script changed in your own tab), put in "tried" what
-   you changed, what you then saw and what that leaves open, in plain words; otherwise leave "tried" out.
+   name that one by its fingerprint, which the report turns into its number. When the owner has to decide something (a price, a rule,
+   who may do what), give that a sentence of its own that starts with "The owner decides" and ends with a suggested answer. If you also
+   tried the fix on the open page (its text, style or script changed in your own tab), put in "tried" what you changed, what you then
+   saw and what that leaves open, in plain words; otherwise leave "tried" out.
    For a listed problem, put them in "root_causes" under exactly its fingerprint, never as a new candidate. Skip a problem your
    domain can't explain.
 2. Then list other problems your domain finds on these screens, each tied to the step of a job that uses

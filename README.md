@@ -3,8 +3,9 @@
 A [Claude Code](https://claude.com/claude-code) skill that audits a **running** web app by using it.
 
 Persona agents do real jobs in the app (sign up, create an invoice, find it again), auditors explain where they
-struggled, and separate agents try to reproduce every problem before it is reported. You get findings with evidence,
-steps to reproduce, a severity and the smallest fix that works.
+struggled, and separate agents try to reproduce every problem before it is reported. Editors then check each fix against
+your source code and the other fixes. You get findings with evidence, steps to reproduce, a severity and the smallest fix
+that works.
 
 It works on local, staging, dev and QA URLs. It declines production sites and apps that aren't yours.
 
@@ -52,7 +53,8 @@ or 8 agents and 2 to 4 hours.
 
 Audits send many agents, so they use a lot of tokens and time. In tests on small apps, a `quick` run took 10 to 16
 agents, 2 to 5 hours (6.5 on an overloaded computer) and 1 to 3 million output tokens, a `standard` or `deep` one 22 to
-27 agents, 4 to 8 hours and about 5 million. A larger app takes more agents, up to the cap. The skill shows you the
+27 agents, 4 to 8 hours and about 5 million. Those tests had no editors yet: they add one agent for every 20 problems
+and, side by side, about half an hour in all. A larger app takes more agents, up to the cap. The skill shows you the
 jobs, the personas and the planned agent count, and waits for your yes before it sends the persona agents.
 
 For a quick look at one screen, just ask: "Is the signup form OK for keyboard-only users?" That skips the full audit and

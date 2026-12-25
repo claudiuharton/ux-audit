@@ -24,8 +24,10 @@ It reads `candidates.json` and every `agents/lens-*/steps.jsonl` and `scan-*.jso
 
 Entries are sorted worst first. It also prints any screen ID an agent logged that differs from the URL-derived one. If
 they show a missing dynamic segment, add its pattern to `routes.json`; if a fixed route was taken for an ID
-(`/onboarding/step-1-company-details`), add that route as it is. Then run it again, but never once auditors were sent: a
-new order gives `audit-<domain>-2` other screens.
+(`/onboarding/step-1-company-details`), add that route as it is; if an agent logged an address that the app doesn't have,
+or the wrong page, correct `url` and `screen` in its `steps.jsonl`, since edits in `screens.md` are lost with the next
+build. Then run it again. Once auditors were sent, do so only if there is one per domain (the next ones then see what the
+others found): with more, a new order gives `audit-<domain>-2` other screens.
 
 Then copy a saved session file per role for each planned auditor (`auth/<agent-id>-<role>.json`, so that it can open every
 role's screens), and check the saved files still work (RECONNAISSANCE.md, step 7). `build-prompts.cjs` adds the units
@@ -89,6 +91,6 @@ change).
 }
 ```
 
-`root_causes` hold a cause, a heuristic, a fix and its location for lens candidates and the auditor's own alike: only
-auditors read the source. `candidates` are new problems the auditor found. Consolidate as
+`root_causes` hold a cause, a heuristic, a fix and its location for lens candidates and the auditor's own alike: lenses and
+verifiers don't read the source. `candidates` are new problems the auditor found. Consolidate as
 described in JOURNEYS.md ("Parent consolidation and ledger update").

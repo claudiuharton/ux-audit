@@ -7,11 +7,13 @@
 //   check:verify-<n>=<lens agent id>      verify-inputs/verify-<n>.md: step 2, after its blind run, with verify-<n>.json: the records
 //                                         in candidates.json whose "verifier" it is
 //   severity-1, critic-<n>                agents/<id>/prompt.md (severity-1 also gets severity-input.json)
+//   editor-<n>                            agents/<id>/prompt.md and input.json: its share of the unchecked fixes in findings.json, about 20
 // Reads run-metadata.json and jobs.json, and marks the units of a lens or audit agent in_progress in coverage-ledger.json. In a template {{name}} is a value, {{#a b}}...{{/}} stays when one of the tags is
 // on, and {{^a b}}...{{/}} when none is. Prints the one line to send each agent.
 const fs = require('fs');
 const path = require('path');
 const { readLines, packs } = require('./build-screens.cjs');
+const { SEV } = require('./validate.cjs');
 
 const guide = f => fs.readFileSync(path.join(__dirname, f), 'utf8').replace(/\r\n/g, '\n'); // Git on Windows may have changed the line ends
 const prompt = name => guide(`prompts/${name}.txt`).trimEnd();
@@ -143,10 +145,28 @@ function buildPrompts(outDir, wanted) {
       start(id, screens.map(s => `screen:${s}:${domain}`));
     } else if (id === 'severity-1') {
       const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-'), weight = (r, x) => 4 * (slug(path.parse(String(x.ref)).name) === slug(r.fingerprint)) + 2 * String(x.ref).startsWith(`agents/${r.verified_by}/`) + /\.(png|jpe?g|webp)$/i.test(x.ref); // the picture named after the problem, then the checker's others
-      const confirmed = read('findings.json').filter(r => r.verdict === 'confirmed').map(({ severity, severity_votes, priority_rationale, ...r }) => ({ ...r, evidence: [...(r.evidence || [])].sort((a, b) => weight(r, b) - weight(r, a)).slice(0, 3) })); // nobody can view the hundreds of pictures of a full run
+      const confirmed = read('findings.json').filter(r => r.verdict === 'confirmed').map(({ severity, severity_votes, priority_rationale, doubt, ...r }) => ({ ...r, evidence: [...(r.evidence || [])].sort((a, b) => weight(r, b) - weight(r, a)).slice(0, 3) })); // nobody can view the hundreds of pictures of a full run
       fs.writeFileSync(path.join(outDir, 'severity-input.json'), JSON.stringify(confirmed, null, 1));
       text = fill(prompt('severity'), { ...base(id), 'job kinds': jobKinds() }, new Set());
     } else if (/^critic-\d+$/.test(id)) text = fill(prompt('critic'), base(id), new Set());
+    else if (/^editor-\d+$/.test(id)) { // a screen's problems stay together, the screens with the worst ones first
+      const every = read('findings.json'), found = every.filter(f => f.verdict !== 'rejected'), all = found.filter(f => f.fix && f.fix.change && !f.edited_by), past = Math.max(0, ...every.map(f => +String(f.edited_by).slice(7) || 0)), lead = f => found.find(x => x.fingerprint === f.part_of) || f, at = f => (lead(f).screen || {}).url || '', bad = f => SEV.indexOf(lead(f).severity);
+      const worst = f => Math.max(...all.filter(x => at(x) === at(f)).map(bad)), order = all.map(f => [f, worst(f)]).sort(([a, x], [b, y]) => y - x || at(a).localeCompare(at(b)) || bad(b) - bad(a) || lead(a).fingerprint.localeCompare(lead(b).fingerprint) || !!a.part_of - !!b.part_of).map(([f]) => f);
+      const size = Math.ceil(all.length / Math.ceil(all.length / 20)), shares = [], k = id.slice(7) - past;
+      for (const f of order) if (!shares.length || (shares.at(-1).length >= size && !f.part_of)) shares.push([f]); else shares.at(-1).push(f); // what one change settles stays in one hand
+      const n = shares.length, mine = shares[k - 1] || [], cands = read('candidates.json'), old = has('prior-findings.json') ? read('prior-findings.json') : [], repo = meta.source && meta.source.repo;
+      if (!mine.length) throw new Error(n ? `${all.length} fixes are unchecked: that takes editor-${past + 1}${n > 1 ? ` to editor-${past + n}` : ''}, not ${id}` : 'every fix has been checked');
+      const first = +id.slice(7) === 1 || (k === 1 && !every.some(f => f.edited_by === 'editor-1')); // it reads the report too
+      const line = f => `${f.fingerprint} | ${f.severity || 'open question'}${f.part_of ? `, part of ${f.part_of}` : ''} | ${f.title} | ${String((f.fix || {}).change || '').slice(0, 200)} | ${(f.fix || {}).location || 'no file'}`;
+      const changed = f => has(f) ? fs.statSync(path.join(outDir, f)).mtimeMs : 0; // only a merge writes notes.json
+      if (changed(`agents/${id}/result.json`) > changed('notes.json')) throw new Error(`${id} has answered: run merge-results.cjs first, then validate.cjs says who is missing`);
+      fs.mkdirSync(dir, { recursive: true }); if (has(`agents/${id}/result.json`)) fs.renameSync(path.join(dir, 'result.json'), path.join(dir, 'result-old.json')); // its answer came too late, and must not count as the new one
+      fs.writeFileSync(path.join(dir, 'input.json'), JSON.stringify({
+        yours: mine.map(({ severity_votes, hit_blind, found_by, verified_by, evidence, edited_by, ...f }) => ({ ...f, seen: (evidence || []).map(x => x.description), auditors: ((cands.find(c => c.fingerprint === f.fingerprint) || {}).root_causes || []).map(({ by, cause, fix, location, tried }) => ({ by, cause, fix, location, tried })) })),
+        others: found.filter(f => !mine.includes(f)).map(line),
+        ...(first ? { report: has('report.json') ? read('report.json') : null, earlier: old.filter(p => p.verdict !== 'rejected' && !every.some(f => f.fingerprint === p.fingerprint)).map(p => `${p.fingerprint} | ${p.verdict === 'confirmed' ? p.severity : 'open question'} | ${p.title}`) } : {}) }, null, 1));
+      text = fill(prompt('editor'), { ...base(id), repo: repo || '' }, new Set([repo ? 'source' : 'no-source', ...(first ? ['report'] : [])]));
+    }
     else throw new Error(`unknown agent "${arg}"`);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, text + '\n');
