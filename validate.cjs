@@ -2,7 +2,7 @@
 // Validates ux-audit findings.json (record-examples.json) and coverage-ledger.json (RECONNAISSANCE.md state table).
 // Usage: node validate.cjs [findings.json] [--ledger coverage-ledger.json] [--prior previous/findings.json] [--complete]
 //        node validate.cjs --scan-text <output-dir>   (no run file may hold a login URL or a token-like query)
-//        node validate.cjs --earlier-runs <output-dir>   (writes prior-findings.json, the file for --prior)
+//        node validate.cjs --earlier-runs <output-dir> [--any-address]   (writes prior-findings.json, the file for --prior)
 // Evidence refs are resolved against the folder holding findings.json (the run's output directory).
 // ponytail: hand-written checks for this one schema, not a generic JSON Schema engine.
 const fs = require('fs');
@@ -43,7 +43,7 @@ const SECRET_TEXT = [[/^\s*- (?:textbox|searchbox) "[^"]*\b(password|passcode|se
   [/[?&#;](?!(?:key_?words?|hot_?keys?|authors?|designs?|sort_?key|(?:post(?:al)?|zip|country|currency|lang(?:uage)?|status|promo)_?code)=)[\w.-]*?(token|code|key|secret|sig(?==)|signature|auth|session|otp|password|pw|jwt|ticket|nonce)[\w.-]*=(?!:redacted)/i, 'a token-like query parameter'],
   [/\beyJ[\w-]{8,}\.[\w-]{8,}\.|\b[sr]k_(live|test)_\w{8,}|\bsk-(?=[\w-]*\d)[\w-]{20,}|\bnpm_\w{36}|\bSG\.[\w-]{16,}\.[\w-]{16,}|\bhooks\.slack\.com\/services\/\w+\/\w+\/\w+|\bwhsec_\w{8,}|\bgh[pousr]_\w{20,}|\bxox[abprs]-[\w-]{10,}|\bAKIA[0-9A-Z]{16}\b|\b(Bearer|Token)\s+(?=\S*\d)[\w.~+\/|=-]{16,}|\b(github_pat_|glpat-|AIza|ya29\.|shpat_|hf_|lin_api_|sb_secret_|ntn_|re_(?=\w*\d))[\w-]{16,}|\/api\/webhooks\/\d+\/[\w-]{16,}|-----BEGIN [A-Z ]*PRIVATE KEY/, 'a key or token'],
   [/(api[ _-]?key|secret|token|password)\w*\W{1,6}(?=\w*\d)(?=\w*[a-z])\w{20,}/i, 'a value after "key", "secret", "token" or "password"'],
-  [/\/[\w-]*(invit|join|(?<!p)reset|verif(?!y-\d)|confirm|activat|magic|share(?!d))[\w-]*\/([\w-]{1,12}\/)?(?=[\w-]*\d)[\w-]{16,}(?![\w-]|\.[a-z])/i, 'a link with a token in its path']];
+  [/\/[\w-]*(invit|join|(?<!p)reset|verif(?!y-\d)|confirm|activat|magic|share(?!d))[\w-]*\/([\w-]{1,12}\/)?(?=[\w-]*\d)[\w-]{16,}(?![\w-]|\.[a-z]|(?<!https?:\/\/\S*)(?:\/[\w.()[\]-]+)*\/[\w.()[\]-]+\.(?:[cm]?[jt]sx?|vue|svelte|astro|sql|py|rb|go|cs|java|kt|swift|dart)\b)/i, 'a link with a token in its path']];
 const unescape = t => t.replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\\//g, '/').replace(/%40/gi, '@');
 const secretIn = t => (SECRET_TEXT.find(([re]) => re.test(t) || re.test(unescape(t))) || [])[1];
 function scanText(dir) {
@@ -107,16 +107,17 @@ function severityOf(r) {
 
 // The newest record of every fingerprint in the finished runs beside this one (run-<n>) with the same primary URL. Not just the
 // last run's: a scoped or unfinished run leaves open findings out.
-function earlierFindings(outDir) {
+const LOCAL = /^(localhost|127(\.\d+){3}|\[::1\]|.+\.localhost)(:\d+)?$/; // the same app takes another port from one day to the next
+function earlierFindings(outDir, anyAddress = false, without = []) {
   const root = path.dirname(outDir), num = d => Number((/^run-(\d+)$/.exec(d) || [])[1]), by = new Map();
   const read = (d, f) => JSON.parse(fs.readFileSync(path.join(root, d, f), 'utf8')), url = m => new URL(m.targets[0].url).host;
   const mine = url(read(path.basename(outDir), 'run-metadata.json')), used = [], other = [];
-  for (const d of fs.readdirSync(root).filter(d => num(d) >= 0 && d !== path.basename(outDir)).sort((a, b) => num(a) - num(b))) {
+  for (const d of fs.readdirSync(root).filter(d => num(d) >= 0 && d !== path.basename(outDir) && !without.includes(d)).sort((a, b) => num(a) - num(b))) {
     try {
       const m = read(d, 'run-metadata.json');
       if (!['complete', 'incomplete'].includes(m.run_status)) continue;
-      if (url(m) !== mine) { other.push(`${d} left out: it tested ${url(m)}`); continue; }
-      read(d, 'findings.json').forEach(r => by.set(r.fingerprint, r)); used.push(d);
+      if (!anyAddress && url(m) !== mine && !(LOCAL.test(url(m)) && LOCAL.test(mine))) { other.push(`${d} left out: it tested ${url(m)} (if that is this app too, add --any-address)`); continue; }
+      read(d, 'findings.json').forEach(r => by.set(r.fingerprint, r)); used.push(url(m) === mine ? d : `${d} (on ${url(m)}: if that was another app, add --without ${d})`);
     } catch (err) { used.push(`${d} skipped (${err.message.slice(0, 80)})`); }
   }
   return { used: [...used, ...other], records: [...by.values()] };
@@ -286,10 +287,13 @@ function main(argv) {
     else if (a === '--earlier-runs') {
       const d = argv[++i] && path.resolve(argv[i]);
       if (!d || !fs.existsSync(path.join(d, 'run-metadata.json'))) return { code: 2, out: ['--earlier-runs needs the output folder, with its run-metadata.json'] };
-      const { used, records } = earlierFindings(d);
-      if (records.length) fs.writeFileSync(path.join(d, 'prior-findings.json'), JSON.stringify(records, null, 1));
+      const without = argv.flatMap((x, j) => x === '--without' ? [path.basename(argv[j + 1] || '')] : []), typo = without.filter(x => !x || !fs.existsSync(path.join(path.dirname(d), x)));
+      if (typo.length) return { code: 2, out: [`--without needs the name of a folder beside this one, not "${typo[0]}"`] };
+      const { used, records } = earlierFindings(d, argv.includes('--any-address'), without);
+      if (records.length) fs.writeFileSync(path.join(d, 'prior-findings.json'), JSON.stringify(records, null, 1)); else fs.rmSync(path.join(d, 'prior-findings.json'), { force: true });
       return { code: 0, out: [records.length ? `prior-findings.json: ${records.filter(r => r.verdict === 'confirmed').length} open findings from ${used.join(', ')}` : `no earlier findings${used.length ? ` (${used.join(', ')})` : ''}`] };
     }
+    else if (['--any-address', '--without'].includes(a) && argv.includes('--earlier-runs')) i += +(a === '--without'); // they may come first
     else if (a.startsWith('-')) return { code: 2, out: [`unknown option ${a}`] };
     else if (!findingsPath) findingsPath = a;
     else return { code: 2, out: [`unexpected argument ${a}`] };
@@ -310,8 +314,15 @@ function main(argv) {
   if (errs.length) return { code: 1, out: [...errs.slice(0, 100), `FAIL: ${errs.length} error(s)`] };
   const c = (findings || []).filter(f => f.verdict === 'confirmed'), n = p => c.filter(p).length;
   const at = {}; c.filter(f => f.fix.location && !f.part_of).forEach(f => new Set(f.fix.location.split(/,\s*/).filter(l => /[a-z]/i.test(l))).forEach(l => (at[l] ??= []).push(f.fingerprint)));
-  const shared = Object.entries(at).filter(([, v]) => v.length > 1).map(([l, v]) => `same place (${l}): ${v.join(', ')}. If one change fixes them, set part_of on all but the most serious`);
-  return { code: 0, out: ['OK', ...shared, ...(findings ? [`${c.length} confirmed (${[...SEV].reverse().map(s => `${n(f => f.severity === s)} ${s}`).join(', ')}); ${n(inUse)} seen while doing a job, ${n(f => !inUse(f))} by inspection only; the verifier hit ${n(f => f.hit_blind)} before it saw them; ${findings.filter(f => f.verdict === 'needs_validation').length} need real users`] : [])] };
+  const shared = Object.entries(at).filter(([, v]) => v.length > 1 && !v.every(x => c.find(f => f.fingerprint === x).edited_by)).map(([l, v]) => `same place (${l}): ${v.join(', ')}. If one change fixes them, set part_of on all but the most serious`);
+  const open = (findings || []).filter(f => f.verdict !== 'rejected' && f.fix && !f.edited_by), unread = open.length, sent = path.join(baseDir, 'agents');
+  const busy = (fs.existsSync(sent) ? fs.readdirSync(sent) : []).filter(d => { // it has got some of them and not answered yet
+    const [input, result] = ['input.json', 'result.json'].map(f => path.join(sent, d, f));
+    return /^editor-\d+$/.test(d) && fs.existsSync(input) && !fs.existsSync(result) && JSON.parse(fs.readFileSync(input, 'utf8')).yours.some(y => open.some(f => f.fingerprint === y.fingerprint));
+  });
+  const editors = Math.ceil(unread / 20), past = Math.max(0, ...(findings || []).map(f => +String(f.edited_by).slice(7) || 0));
+  return { code: 0, out: ['OK', ...shared, ...(findings ? [`${c.length} confirmed (${[...SEV].reverse().map(s => `${n(f => f.severity === s)} ${s}`).join(', ')}); ${n(inUse)} seen while doing a job, ${n(f => !inUse(f))} by inspection only; the verifier hit ${n(f => f.hit_blind)} before it saw them; ${findings.filter(f => f.verdict === 'needs_validation').length} need real users`] : []),
+    ...(unread ? [`${unread} fix${unread > 1 ? 'es' : ''} no editor has checked yet: ${busy.length ? `wait for ${busy.join(', ')}. Only if one is lost, ` : 'once report.json is written, '}send editor-${past + 1}${editors > 1 ? ` to editor-${past + editors}` : ''} (VALIDATION-AND-REPORTING.md, Phase 6)`] : [])] };
 }
 
 module.exports = { validateFindings, validateLedger, main, WCAG, SEV, OUTCOME, inUse, severityOf };

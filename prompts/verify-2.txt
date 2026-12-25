@@ -52,8 +52,9 @@ For confirmed only:
 - hit_blind: true if your blind run already showed this problem before you saw the candidate, else false;
 - priority_rationale: one sentence on what makes it that serious for people. The middle of three ratings counts, so name no
   severity in it;
-- reproduction steps, the first one naming the login they need (or "logged out") if the app has logins;
-- root_cause: the cause in one sentence (copy the input's root cause when it has one and it fits what you saw);
+- reproduction steps that somebody who wasn't there can repeat: the first one names the login they need (or "logged out") if the app
+  has logins, and each the window size, record or text it takes;
+- root_cause: the cause in one sentence (the input's root cause word for word when it has one and it fits what you saw);
 - heuristic: copy the input's; if it has none, pick the closest "<FILE>.md#<class>" from the companion files;
 - the smallest specific fix, by screen and element (you don't read source; the parent adds file:line);
 - wcag: the A or AA criteria it breaks, as a list, whatever its domain; [] when it breaks none (one that came

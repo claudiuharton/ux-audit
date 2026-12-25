@@ -76,12 +76,12 @@ and its instructions.
 
 Then run `merge-results.cjs` again. It puts the three ratings in `severity_votes` and sets `severity` to the middle one,
 lowered to a cap where one applies. When it prints a doubt of the rater's or two checkers who disagree (every run
-repeats them), look at the evidence yourself. If only the words go too far, or two fixes work against each other,
-correct them in `findings.json`. If the facts are right but the record's evidence doesn't show them, add a file that
-does. If the facts are in doubt, continue that finding's verifier with the doubt, and once it has rewritten its
-`result.json`, not before, delete the record in `findings.json` and run the script again. Then build `severity-1`'s
-prompt again, name the changed records to it, have it rate just those once more (its `result.json` may hold only them),
-and run the script a last time.
+repeats them), look at the evidence yourself. If only the words go too far, correct them in `findings.json`; two fixes
+that work against each other are for the editors (Phase 6), who get every doubt too. If the facts are right but the
+record's evidence doesn't show them, add a file that does. If the facts are in doubt, continue that finding's verifier
+with the doubt, and once it has rewritten its `result.json`, not before, delete the record in `findings.json` and run
+the script again. Then build `severity-1`'s prompt again, name the changed records to it, have it rate just those once
+more (its `result.json` may hold only them), and run the script a last time.
 
 ### Phase 5: Write and validate `findings.json`
 
@@ -89,14 +89,11 @@ and run the script a last time.
 [record-examples.json](record-examples.json), and names the candidates no record came back for. What you change there
 stays. Edit it for:
 - **Fix**: the script takes the auditor's fix, location and `tried` (take that out if you change what it was tried on),
-  since only auditors read the source, or else the verifier's fix. For an earlier finding that no auditor of this run
-  explained, it takes the verifier's and prints where the fix was last time: look those lines up again. For any other
-  one that no auditor explained (a late find, a comparison), look up file and line yourself where there is source; if
-  you have only one version's, say so in `notes`. Check that each one removes its `root_cause`; for critical and high
-  ones, with source, also that nothing else which uses that code stops working. Read all fixes in a row: none may build
-  on what another one removes or calls misleading. Keep its first sentence clear by itself and free of code: the
-  overview prints only that one, plus the next if it has under 50 characters. Open questions keep the fix too: often it
-  is cheaper than the test.
+  since verifiers don't read the source, also when that auditor finished last; where no auditor of this run explained a
+  problem, it takes the verifier's, and for an earlier finding prints where the fix was last time. Correct only what you
+  know to be wrong: in Phase 6 editors check them all and look up the missing files. Its first sentence has to be clear
+  by itself and free of code: the overview prints only that one, plus the next if it has under 50 characters. Open
+  questions keep the fix too: often it is cheaper than the test.
 - **Title and effect**: plain words for the app's owner, who has never seen this skill. Say what goes wrong for people
   ("People send invoices with the wrong due date and don't notice"), with no scores, labels or agent names.
 - **Open questions**: when only a step agents never take (typing a password, paying) kept one open and the source shows
@@ -142,24 +139,38 @@ what takes judgment.
 
    - `session`: at most 6 tasks for one sitting, chosen to settle the open questions and the most severe problems.
      `null` only when there is nothing to ask, or after a re-check of earlier findings.
-   - `polish`: from the agents' `polish` notes, each point once, no praise and nothing about the tools. Those that start with
-     "Different:" go into `differences`.
-   - `summary`: what to fix first follows the order of the table in `REPORT.md`, or say why not. No real users took part,
-     so never write that something has already happened to them. With a second URL, say which version is worse where, which
-     problems both have, what nobody compared (signing in, a job left out) and, if one is about to replace the other, what
-     to fix before that and which problem of both can't wait. Never write that nothing else differs.
+   - `polish`: from the agents' `polish` notes, each point once, no praise and nothing about the tools, and nothing that
+     breaks a WCAG criterion of level A or AA: that is a problem. With no checker left, record it as `needs_validation`
+     with blocker "seen by one agent only", and name it in the `fingerprints` of its screen's unit in the ledger (status
+     `candidate`). Those that start with "Different:" go into `differences`.
+   - `summary`: what to fix first follows severity, or say why not (step 5 compares it with the table). No real users
+     took part, so never write that something has already happened to them. With a second URL, say which version is
+     worse where, which problems both have, what nobody compared (signing in, a job left out) and, if one is about to
+     replace the other, what to fix before that and which problem of both can't wait. Never write that nothing else
+     differs.
    - `notes`: what the user asked nobody to do, touch or report (`limits` in `run-metadata.json`), rubric files that
      were missing, screens in `app-map.md` nobody reached, a login that was missing (`no_login`), accounts that already
      held data (nobody then started from an empty one), test records the app can't delete and what removes them, jobs
-     that only you chose, lists and search tried on little data only, an app that relies on service workers, an emulated
-     locale, who said local uses only test services, the critic's result. Leave out personal data read from the app's
-     screens, here and in `findings.json`: write what it is ("a customer's name"), not the name, email address or phone
-     number itself. The reports also quote the agents' logs word for word: what must not show there goes into `"hide":
-     ["Rossi"]` in `report.json`.
-3. Run `node <skill-dir>/build-report.cjs <output-dir>`. It writes `REPORT.md`, `FINDINGS-DETAIL.md` and
+     that only you chose, tested pages that aren't live yet, lists and search tried on little data only, an app that
+     relies on service workers, an emulated locale, who said local uses only test services, the critic's result. Leave
+     out personal data read from the app's screens, here and in `findings.json`: write what it is ("a customer's name"),
+     not the name, email address or phone number itself. The reports also quote the agents' logs word for word: what
+     must not show there goes into `"hide": ["Rossi"]` in `report.json`.
+3. **Have every fix checked.** So far nobody has read one as the developer who has to make it. In three real audits half
+   of them could not be built as written: they contradicted another fix or a written decision, broke something that uses
+   the same code, or named no file. `node <skill-dir>/build-prompts.cjs <output-dir> editor-1 editor-2 …` gives each
+   editor its 20 and `editor-1` your `report.json` too; `validate.cjs` prints how many it takes. Send them all at once,
+   since they open no browser, then run `merge-results.cjs` and the validator again: what they changed goes into
+   `findings.json`, each record once, so your own changes afterwards stay. Read their reasons (`why` in
+   `agents/editor-<n>/result.json`) and take back what the evidence doesn't bear out. In `notes.json`, `texts` says what
+   to correct in `report.json`; `patterns`, one mistake behind several problems, goes into the report by itself, unless
+   `report.json` has a `patterns` list of its own. If the cap leaves no agent for one, follow its `prompt.md` yourself
+   and put `"by": "parent"` into its `result.json`, so that the report counts no agent for it. With only one version's
+   source, say so in `notes`.
+4. Run `node <skill-dir>/build-report.cjs <output-dir>`. It writes `REPORT.md`, `FINDINGS-DETAIL.md` and
    `NEEDS-VALIDATION.md`, or says what is missing.
-4. Read `REPORT.md` as its owner would. Correct what is wrong or unclear in `findings.json` or `report.json`, validate and build
-   again. Never edit the three reports: the next build overwrites them. They are in English: to a user who writes another
-   language, sum them up in it and offer a translated copy.
+5. Read `REPORT.md` as its owner would. Correct what is wrong or unclear in `findings.json` or `report.json`, validate
+   and build again. Never edit the three reports: the next build overwrites them. They are in English: to a user who
+   writes another language, sum them up in it and offer a translated copy.
 
 A clean run can have zero confirmed findings. The report then says so, with its limits.

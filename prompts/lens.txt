@@ -230,7 +230,8 @@ and tokens written as ":id", since invite, reset and sign-in links carry tokens 
 query string, a login, a token, or the name, email, phone number or address of a person the screen shows: write "a customer's name"
 (your own test data may stay).
 "screen", "url" and "state" are where you were BEFORE the step (for a page load: the page you opened); "observed" and the screenshot
-show what came of it.
+show what came of it. Take the address from the "Page URL" line of the last command, never from memory: a wrong one files your
+pictures under another page.
 After each job, append one line {"job":"J-…","outcome":"done|done-with-friction|done-stopped-before-commit|failed|gave-up|blocked","steps":N}.
 "failed" means that it looked done, but the result is missing or wrong.
 "blocked" is for what the app didn't do wrong in this job: it is down, the login expired, or the record the job starts from is

@@ -28,10 +28,11 @@ Resolve these before reconnaissance:
   production build. Timing findings from a dev build are `needs_validation` until measured on a production
   build.
 - **App name**: a stable identifier from the repo's main folder (not a worktree's), or from its package if that says
-  nothing (`repo`), in lowercase letters, digits and dashes (`my-app`), or the host name plus port (`localhost-3000`). A
-  prior run counts only if its primary URL has the same host and port and it has a final `run_status` (a run still
-  `running` may be another audit in progress: if one has the same host and port, tell the user before going on, since
-  two runs share the test accounts and double the load on the app).
+  nothing (`repo`), in lowercase letters, digits and dashes (`my-app`; in a repo with several apps the app's own folder
+  too, `my-repo-admin`, unless its earlier runs lie under the repo's name alone), or the host name plus port
+  (`localhost-3000`). A prior run counts only with a final `run_status` (a run still `running` may be another audit in
+  progress: if one has the same host and port, tell the user before going on, since two runs share the test accounts and
+  double the load on the app).
 - **Output directory**: a new folder outside the target, with no space in its path. The default is
   `~/ux-audit/<app-name>/run-<N>`; create it with `mkdir -p -m 700 ~/ux-audit/<app-name> && mkdir -m 700
   ~/ux-audit/<app-name>/run-<N>` (no `-p` on the last part) and take the next N if it already exists, so two runs never
@@ -73,15 +74,16 @@ This table is the single source of truth. The default is `standard`.
 | Critics | none: the parent defers what didn't run | none | 1 after wave 1 |
 | Verifiers | one per lens × role (and parity × role) with candidates, plus 1 spare | same | same |
 | Severity rater | 1 | 1 | 1 |
+| Editors | one per 20 fixes | same | same |
 | Agent cap | 24 | 48 | 80 |
 
-**Planned agents** = lenses × roles + parity × roles + auditors + critics + verifiers (lenses × roles +
-parity × roles + 1) + 1 severity rater. For example, `standard` with 2 roles and a second URL comes to
-12 + 2 + 6 + 0 + 15 + 1 = 36 of 48. This is a lower bound (a `recon` agent, split auditors and wave-2 lenses add more):
-after Phase 3 the parent recounts verifiers (one per 10 candidates in each group) and, if the new total exceeds the cap,
-asks the user before Phase 4. With no one to ask, stay within the cap: candidates left without a check make the run
-`incomplete` (below). If the plan exceeds the cap or the user's budget, propose a narrower scope (fewer roles, or a focus;
-fewer jobs don't lower the count) or a smaller profile. Never thin the evidence bar instead.
+**Planned agents** = lenses × roles + parity × roles + auditors + critics + verifiers (lenses × roles + parity × roles +
+1) + 1 severity rater + 2 editors. For example, `standard` with 2 roles and a second URL comes to 12 + 2 + 6 + 0 + 15 +
+1 + 2 = 38 of 48. This is a lower bound (a `recon` agent, split auditors and wave-2 lenses add more): after Phase 3 the
+parent recounts verifiers (one per 10 candidates in each group) and editors (one per 20 in all) and, if the new total
+exceeds the cap, asks the user before Phase 4. With no one to ask, stay within the cap: candidates left without a check
+make the run `incomplete` (below). If the plan exceeds the cap or the user's budget, propose a narrower scope (fewer
+roles, or a focus; fewer jobs don't lower the count) or a smaller profile. Never thin the evidence bar instead.
 
 A **scoped run** (the user wants only some jobs, screens or one subject) seeds only the units in scope, none for all the
 rest: the report says by itself which kinds of user and which specialists nobody sent. Set `focus` in words the report can
@@ -90,8 +92,9 @@ gets all core jobs in it. `quick` and scoped runs must present themselves as par
 
 When the user **only wants two addresses compared**:
 - Set `focus` to "the differences between the two addresses" and `profile` to `standard`, and describe both versions in
-  `build`. Send just the `parity` agents, their verifiers and the severity rater, no auditors (in tests 7 or 8 agents and
-  2 to 4 hours), but do run `build-screens.cjs`: the report takes its addresses from there.
+  `build`. Send just the `parity` agents, their verifiers, the severity rater and the editors, no auditors (in tests,
+  without editors, 7 or 8 agents and 2 to 4 hours), but do run `build-screens.cjs`: the report takes its addresses from
+  there.
 - Set `writes` to `none`, unless agents may save on both. Then set it as for the first URL, name what they may save in
   `approved_writes` and give every job a `stop`, both also when the two are local. A record that a job starts from has
   to exist on both.
@@ -120,21 +123,24 @@ No single pass is complete. [RECONNAISSANCE.md](RECONNAISSANCE.md) seeds `covera
 ledger after every agent result and checks it with `node <skill-dir>/validate.cjs --ledger <output-dir>/coverage-ledger.json`.
 
 If there are earlier runs, start with `node <skill-dir>/validate.cjs --earlier-runs <output-dir>`. It writes
-`prior-findings.json`: the newest record of every finding from the finished runs beside this one with the same primary
-URL. That file stands for "the previous run" from here on, so a scoped or unfinished run in between loses nothing. In a
-scoped run, set `"out_of_scope": true` on the records outside the scope, open questions too, and in a run without the
-second address on those with `only_on` "b" or "b?": they need no re-check, and the report lists them. Also read the last run's
+`prior-findings.json`: the newest record of every finding from the finished runs beside this one. That file stands for
+"the previous run" from here on, so a scoped or unfinished run in between loses nothing. Between two local addresses
+the port and name may differ. It leaves out a run on any other address and says so: when the app has only moved (a new
+preview deployment, or staging before and a local copy now), add `--any-address`, and say in the report's `notes`
+where the earlier run took place, since what is fixed here may still be open there. In a scoped run, set
+`"out_of_scope": true` on the records outside the scope, open questions too, and in a run without the second address
+on those with `only_on` "b" or "b?": they need no re-check, and the report lists them. Also read the last run's
 `coverage-ledger.json` and `jobs.json`, and ask the user to delete the records earlier audits left (their names start
 with that run's `run_tag`). Any that stay never count in a list length, a duplicate or a measurement. Then:
 1. A prior `confirmed` finding on an unchanged screen is a **regression check**. `merge-results.cjs` puts it in
    `candidates.json`; it goes straight to Phase 4 and ends as `confirmed` with `prior: "still-open"`, or `rejected` with
    `prior: "fixed"`.
 2. Prior `deferred` and `blocked` items, and any changed screen, become current work. An earlier open question that
-   nobody meets again is listed in the report as not checked again. When a candidate, or what a verifier meets, tells of
-   one, give it that question's fingerprint and put its own in `also`, or the report lists it twice. Every prior
-   `confirmed` fingerprint, on a changed screen too, still ends `confirmed` with `prior: "still-open"` or `rejected`
-   with `prior: "fixed"` (also when that screen or control is gone, with that as the reason); `validate.cjs --prior`
-   checks this.
+   nobody meets again is listed in the report as not checked again. When a candidate, what a verifier meets or a polish
+   note tells of one, give it that question's fingerprint and put its own in `also`, or the report lists it twice. Every
+   prior `confirmed` fingerprint, on a changed screen too, still ends `confirmed` with `prior: "still-open"` or
+   `rejected` with `prior: "fixed"` (also when that screen or control is gone, with that as the reason); `validate.cjs
+   --prior` checks this.
 3. New confirmed findings carry `prior: "new"`, which `merge-results.cjs` adds. Without a previous run, records have no `prior`.
 4. If the user only wants to know which earlier findings are fixed, this is a **re-check**: leave the ledger empty
    (`[]`), set `focus` to "the earlier findings" and go from the end of Phase 1 straight to Phase 4, with no lens agents
@@ -142,9 +148,9 @@ with that run's `run_tag`). Any that stay never count in a list length, a duplic
    have changed, and no `app-map.md`. Give each finding to a verifier of one of its `journey.lenses`, so that the groups
    come out even, with at most 10 in each, and give each verifier only the jobs of its findings
    (`verify-1=lens-a11y-member-w1:J-a,J-b`; no agent with that name has to exist). Planned agents = these verifiers + 1
-   severity rater, under the last run's `profile`. New problems they meet aren't checked: record each, with its
-   `journey`, as `needs_validation` with blocker "seen by one agent only", and offer a full audit. Say in the report's
-   `summary` which numbers the open ones had in the last report.
+   severity rater + 1 editor per 20 that are still open, under the last run's `profile`. New problems they meet aren't
+   checked: record each, with its `journey`, as `needs_validation` with blocker "seen by one agent only", and offer a
+   full audit. Say in the report's `summary` which numbers the open ones had in the last report.
 
 If there is no prior run, say so. Never imply that one run covers the whole app.
 
@@ -166,10 +172,11 @@ If there is no prior run, say so. Never imply that one run covers the whole app.
    `node <skill-dir>/validate.cjs <output-dir>/findings.json --ledger <output-dir>/coverage-ledger.json --complete`
    (add `--prior <output-dir>/prior-findings.json` when there is one)
    until it passes. Leave out `--complete` only for an incomplete run.
-6. **Report**: write `report.json` and run `node <skill-dir>/build-report.cjs <output-dir>`, which writes the three reports,
-   then run `node <skill-dir>/validate.cjs --scan-text <output-dir>`. At each file and line it names (a login URL, a
-   token-like query, a key or a token), replace the value with `:redacted`, never delete an evidence file, then re-run
-   step 5's validation, the build and the scan until all pass, before you clean up or tell the user.
+6. **Report**: write `report.json`, have the editors check every fix, and run `node <skill-dir>/build-report.cjs
+   <output-dir>`, which writes the three reports, then run `node <skill-dir>/validate.cjs --scan-text <output-dir>`. At
+   each file and line it names (a login URL, a token-like query, a key or a token), replace the value with `:redacted`,
+   never delete an evidence file, then re-run step 5's validation, the build and the scan until all pass, before you
+   clean up or tell the user.
 
 Companions are chosen in Phase 1 from the table in SKILL.md ("Companion files"). Each auditor reads the rubric
 files listed in [SCREEN-AUDITS.md](SCREEN-AUDITS.md).
