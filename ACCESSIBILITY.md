@@ -11,9 +11,9 @@ report lists them.
 ## Core discipline (include in every agent prompt for this domain)
 - Evidence comes from the page: the keyboard path (`press Tab`, `checks/tab-walk.js`), the browser's accessibility tree
   (`checks/ax-tree.js`; `snapshot` also lists content hidden from screen readers), computed styles, and
-  `checks/a11y-scan.js`, which runs axe-core and a few rules of its own but doesn't look inside iframes from other addresses
-  (try those with `snapshot`, Tab and a zoomed picture, or name them in `unresolved`). Cite the WCAG success criterion for each
-  finding, for example `2.4.7`.
+  `checks/a11y-scan.js`, which runs axe-core and a few rules of its own but can't look inside iframes from other
+  addresses: it lists them as `frame-not-scanned` (try those with `snapshot`, Tab and a zoomed picture, or name them in
+  `unresolved`). Cite the WCAG success criterion for each finding, for example `2.4.7`.
 - A scan finds what a machine can: names, contrast, markup. It can't judge whether a name makes sense, a status relies on
   color, or a dialog behaves like one.
 - The scan only proposes candidates. Every scan hit must be confirmed by hand on the live page before it
@@ -32,7 +32,9 @@ report lists them.
 - **Focus management** (2.4.3, 3.2.1, 3.2.2): focusing a field never submits or navigates by itself, nor does changing one
   unless the page says so first (results that update in place are fine); after
   opening a modal, submitting a form, navigating client-side or deleting an item, focus moves somewhere sensible (into
-  the dialog, onto the error, onto the new heading) and goes back when the dialog closes.
+  the dialog, onto the error, onto the new heading) and goes back when the dialog closes. Where you may submit forms, send
+  one from its button with an early field wrong, in a window of laptop size (1366×625): a focus that stays on the button
+  while the message is out of view breaks no criterion by itself (4.1.3 below still counts), but nothing seems to happen.
 
 ## Names, roles and structure
 - **Accessible names** (1.1.1, 2.4.4, 2.5.3, 4.1.2): every control and meaningful image has a name, and the

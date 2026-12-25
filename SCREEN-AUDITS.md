@@ -72,7 +72,8 @@ change).
      "cause": "The form reads every typed date as month/day, whatever the user's language",
      "heuristic": "HEURISTICS.md#Error prevention",
      "fix": "Read typed dates in the user's own order, and show the result in words ('5 March 2027') under the field",
-     "location": "src/invoices/NewForm.tsx:42, src/lib/dates.ts:8" /* every place that has to change; only with source */}
+     "location": "src/invoices/NewForm.tsx:42, src/lib/dates.ts:8", /* every place that has to change; only with source */
+     "tried": "With the day read first on the open page, 05/03 gave '5 March 2027'. How the server reads it wasn't tried." /* only if tried */}
   ],
   "candidates": [
     {"fingerprint": "S-invoices:status-column:colour-only", "proposed_verdict": "confirmed|needs_validation",

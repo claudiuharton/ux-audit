@@ -116,7 +116,8 @@ function merge(outDir) {
   const linked = new Set(ledger.flatMap(u => [u, ...(u.attempts || [])]).flatMap(u => u.fingerprints || []));
   for (const c of cands.filter(x => !linked.has(x.fingerprint))) { // a verifier's own find, an earlier finding, or one its agent forgot to list
     const ran = re => ledger.find(y => ['covered', 'candidate'].includes(y.status) && re(y.coverage_id)), onScreen = () => ran(id => id.startsWith(`screen:${(c.screen || {}).id}:`));
-    const u = ((c.found_by || ['']).every(a => /^audit-/.test(a)) && onScreen()) || (c.journey ? ran(id => c.journey.lenses.some(l => id.startsWith(`journey:${c.journey.job}:${l}:`))) : onScreen()); // an auditor's journey.lenses only passed there
+    const tried = c.journey && (c.found_by || ['']).some(a => !/^(audit-|recon\b)/.test(a)); // an auditor's or the parent's journey.lenses only passed there
+    const u = tried ? ran(id => c.journey.lenses.some(l => id.startsWith(`journey:${c.journey.job}:${l}:`))) : onScreen();
     if (u) { u.fingerprints.push(c.fingerprint); u.status = 'candidate'; } else if (!c.prior && planned(c)) say.push(`${c.fingerprint}: no unit in the ledger names it. Add it to the "fingerprints" of the unit it came from, and set that unit's "status" to "candidate"`);
   }
   save('coverage-ledger.json', ledger);
@@ -139,7 +140,7 @@ function merge(outDir) {
       if (r.verdict === 'rejected' && met.length && met.length < by.length) say.push(`${met.join(', ')} met ${r.fingerprint}, which ${r.verified_by} rejected: ${LOOK}`); // a find that only verifiers reported was checked for that very reason
       if (r.verdict !== 'rejected' && r.found_by) add(base, { ...c, wcag: undefined }, by); // who reported it, also since the verifier got its input
       const own = (r.fix && r.fix.change) || r.fix, dated = why && why.by === EARLIER; // the app has changed since: its line numbers no longer hold, and the verifier saw what is left
-      const fix = why && why.fix && !(dated && own) ? { change: why.fix, location: dated ? null : why.location || null } : { change: own, location: null };
+      const fix = why && why.fix && !(dated && own) ? { change: why.fix, location: dated ? null : why.location || null, ...(why.tried && !dated ? { tried: why.tried } : {}) } : { change: own, location: null };
       if (dated && why.location && r.verdict === 'confirmed') say.push(`${r.fingerprint}: the earlier run put the fix at ${why.location}. Look it up in today's source and add it as "location" in findings.json`);
       found.push(r.verdict !== 'confirmed' ? { ...(r.verdict === 'needs_validation' ? { screen: c.screen, element: c.element, conditions: c.conditions } : {}), ...base, fix: r.verdict === 'needs_validation' && fix.change ? fix : undefined } : { ...base, ...(has('prior-findings.json') ? { prior: c.prior || r.prior || 'new' } : {}), wcag: breaks ? [breaks].flat() : undefined, ...(c.conditions && c.conditions !== 'default' ? { conditions: c.conditions } : {}), severity_votes: { verifier: r.severity }, fix });
     }

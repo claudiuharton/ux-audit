@@ -63,7 +63,9 @@ For confirmed only:
 - at least one evidence ref to a FILE you wrote in agents/{{agent-id}}/ (your steps.jsonl#<job>/<step> or a
   screenshot, nothing under pw/: that gets deleted).
 Copy found_by unchanged. Evidence refs are relative to {{output-dir}}. The report prints your texts as they are, blockers and
-evidence descriptions too, for an owner who never saw this audit: plain words, no scores, selectors, lens or agent names.
+evidence descriptions too, for an owner who never saw this audit: plain words, no scores, selectors, lens or agent names. Write "a customer's name", never the
+name, email address, phone number or street the screen shows, the test account's included, also where the input has one. Quote a button
+or text that isn't English with its meaning: 'Verschieben' (move).
 Then compare your blind run with the candidates: every step where you failed, gave up or rated confusion >= 3 and that neither a
 candidate nor the input's "known" list (what others reported and somebody else checks, or what this run leaves out) explains is a
 new candidate. So is a problem you first met in this step, and, under a fingerprint of its own, what is left of an earlier finding that is otherwise fixed. Give each the input's fields, with found_by ["{{agent-id}}"], and no verdict or

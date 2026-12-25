@@ -17,7 +17,8 @@ Lighthouse) run outside the guard and the saved session, so they are not used.
 
 ## Classes
 - **Perceived speed**: journey steps over 1 s with no feedback, or over 3 s in any case; LCP over
-  2.5 s; layout shift (CLS over 0.1) moving targets under the cursor; slow responses to input (INP).
+  2.5 s; layout shift (CLS over 0.1) moving targets under the cursor, or a link into a long page landing in the wrong
+  place on a first visit because the pictures above it take up no space until they load; slow responses to input (INP).
 - **Errors in the flow**: uncaught console errors, 4xx or 5xx on journey requests, failed assets
   (fonts, images, scripts), and whether the UI tells the user about each one.
 - **Slow and flaky network**: under the phone lens's throttle (the line under `{{#mobile}}` in `prompts/lens.txt`), flows still

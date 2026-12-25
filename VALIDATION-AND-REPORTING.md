@@ -2,8 +2,8 @@
 
 ### Phase 4: Independently validate every candidate
 
-Copy a saved session file for each planned verifier now (and `auth/<verifier>-<role>.json` for each other login that a
-candidate of its needs or compares with), and check the files still work (RECONNAISSANCE.md,
+Copy a saved session file for each planned verifier now, as `auth/verify-<n>.json` (and `auth/verify-<n>-<role>.json`
+for each other login that a candidate of its needs or compares with), and check the files still work (RECONNAISSANCE.md,
 step 7); the user logs in again only for expired ones.
 
 **Grouping.**
@@ -88,14 +88,15 @@ and run the script a last time.
 `node <skill-dir>/merge-results.cjs <output-dir>` writes every verifier's records to `findings.json`, shaped like
 [record-examples.json](record-examples.json), and names the candidates no record came back for. What you change there
 stays. Edit it for:
-- **Fix**: the script takes the auditor's fix and location, since only auditors read the source, or else the verifier's
-  fix. For an earlier finding that no auditor of this run explained, it takes the verifier's and prints where the fix
-  was last time: look those lines up again. For any other one that no auditor explained (a late find, a comparison), look up
-  file and line yourself where there is source; if you have only one version's, say so in `notes`. Check that each one
-  removes its `root_cause`; for critical and high ones, with source, also that nothing else which uses that code stops
-  working. Keep its first sentence clear by itself and free of code: the overview prints only that one, plus the next if it
-  has under 50 characters. Open questions keep the fix too: often it is
-  cheaper than the test.
+- **Fix**: the script takes the auditor's fix, location and `tried` (take that out if you change what it was tried on),
+  since only auditors read the source, or else the verifier's fix. For an earlier finding that no auditor of this run
+  explained, it takes the verifier's and prints where the fix was last time: look those lines up again. For any other
+  one that no auditor explained (a late find, a comparison), look up file and line yourself where there is source; if
+  you have only one version's, say so in `notes`. Check that each one removes its `root_cause`; for critical and high
+  ones, with source, also that nothing else which uses that code stops working. Read all fixes in a row: none may build
+  on what another one removes or calls misleading. Keep its first sentence clear by itself and free of code: the
+  overview prints only that one, plus the next if it has under 50 characters. Open questions keep the fix too: often it
+  is cheaper than the test.
 - **Title and effect**: plain words for the app's owner, who has never seen this skill. Say what goes wrong for people
   ("People send invoices with the wrong due date and don't notice"), with no scores, labels or agent names.
 - **Open questions**: when only a step agents never take (typing a password, paying) kept one open and the source shows
