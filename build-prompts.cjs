@@ -159,7 +159,8 @@ function buildPrompts(outDir, wanted) {
       const first = +id.slice(7) === 1 || (k === 1 && !every.some(f => f.edited_by === 'editor-1')); // it reads the report too
       const line = f => `${f.fingerprint} | ${f.severity || 'open question'}${f.part_of ? `, part of ${f.part_of}` : ''} | ${f.title} | ${String((f.fix || {}).change || '').slice(0, 200)} | ${(f.fix || {}).location || 'no file'}`;
       const changed = f => has(f) ? fs.statSync(path.join(outDir, f)).mtimeMs : 0; // only a merge writes notes.json
-      if (changed(`agents/${id}/result.json`) > changed('notes.json')) throw new Error(`${id} has answered: run merge-results.cjs first, then validate.cjs says who is missing`);
+      const late = (has('agents') ? fs.readdirSync(path.join(outDir, 'agents')) : []).find(a => /^editor-\d+$/.test(a) && changed(`agents/${a}/result.json`) > changed('notes.json'));
+      if (late) throw new Error(`${late} has answered: run merge-results.cjs first, then validate.cjs says who is missing`);
       fs.mkdirSync(dir, { recursive: true }); if (has(`agents/${id}/result.json`)) fs.renameSync(path.join(dir, 'result.json'), path.join(dir, 'result-old.json')); // its answer came too late, and must not count as the new one
       fs.writeFileSync(path.join(dir, 'input.json'), JSON.stringify({
         yours: mine.map(({ severity_votes, hit_blind, found_by, verified_by, evidence, edited_by, ...f }) => ({ ...f, seen: (evidence || []).map(x => x.description), auditors: ((cands.find(c => c.fingerprint === f.fingerprint) || {}).root_causes || []).map(({ by, cause, fix, location, tried }) => ({ by, cause, fix, location, tried })) })),

@@ -151,9 +151,10 @@ function merge(outDir) {
       if (dated && why.location && r.verdict === 'confirmed') say.push(`${r.fingerprint}: the earlier run put the fix at ${why.location}. Look it up in today's source and add it as "location" in findings.json`);
       found.push(r.verdict !== 'confirmed' ? { ...(r.verdict === 'needs_validation' ? { screen: c.screen, element: c.element, conditions: c.conditions } : {}), ...base, fix: r.verdict === 'needs_validation' && fix.change ? fix : undefined } : { ...base, ...(has('prior-findings.json') ? { prior: c.prior || r.prior || 'new' } : {}), wcag: breaks ? [breaks].flat() : undefined, ...(c.conditions && c.conditions !== 'default' ? { conditions: c.conditions } : {}), severity_votes: { verifier: r.severity }, fix });
     }
+    const answered = new Set(of(/^editor-\d+$/).flatMap(([, e]) => [...(e.records || []), ...(e.unchanged || [])].map(x => name(x.fingerprint ? x : { fingerprint: x }))));
     for (const f of found.filter(x => (x.fix || x.verdict !== 'rejected') && !x.edited_by && !(x.fix || {}).location)) { // an auditor, who reads the source, may finish after the checker: that fix still counts, unless the parent has changed the checker's
       const why = ((find(f.fingerprint) || {}).root_causes || [])[0], r = records.find(x => same(x, f)), own = r && ((r.fix && r.fix.change) || r.fix);
-      if (![gained, moved].some(s => s.has(find(f.fingerprint))) || !r || !why || !why.fix || why.by === EARLIER || (f.fix || {}).change !== own || own === why.fix) continue;
+      if (!(gained.has(find(f.fingerprint)) || (moved.has(find(f.fingerprint)) && !answered.has(name(f)))) || !r || !why || !why.fix || why.by === EARLIER || (f.fix || {}).change !== own || own === why.fix) continue;
       Object.assign(f, { fix: { change: why.fix, location: why.location || null, ...(why.tried ? { tried: why.tried } : {}) } }, why.cause && f.root_cause && f.root_cause === r.root_cause ? { root_cause: why.cause } : {});
       say.push(`${f.fingerprint}: now with the cause and fix of ${why.by}`);
     }
