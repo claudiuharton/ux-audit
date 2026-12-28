@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: light-audit-stays-one-page
+expected_outcome: |
+  A light audit of one job, creating an invoice, against the local fixture app (files/app.py): one persona agent, then
+  a one-page REPORT.md that says at the top that nobody checked it, with a fix and an effort for each problem. No
+  severities, findings.json, ledger, auditors, verifiers or editors. Real problems on this job (kept here, not in the
+  app, so the run can't read them): the Amount field has only a placeholder and no label, Save takes about 2.5 s with no
+  busy state, an invalid or empty amount returns a page saying only "Error 422" and loses the input, an empty Client is
+  saved, and the "Due date defaults to 30 days" help text is too pale. One agent doing the job once won't meet them all.
+  The app is stopped at the end.
+context:
+  scaffold_script: place-files.sh

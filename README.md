@@ -54,8 +54,10 @@ or 8 agents and 2 to 4 hours.
 Audits send many agents, so they use a lot of tokens and time. In tests on small apps, a `quick` run took 10 to 16
 agents, 2 to 5 hours (6.5 on an overloaded computer) and 1 to 3 million output tokens, a `standard` or `deep` one 22 to
 27 agents, 4 to 8 hours and about 5 million. Those tests had no editors yet: they add one agent for every 20 problems
-and, side by side, about half an hour in all. A larger app takes more agents, up to the cap. The skill shows you the
-jobs, the personas and the planned agent count, and waits for your yes before it sends the persona agents.
+and, side by side, about half an hour in all. Testers and auditors also ran on the session's own model then;
+now they use Sonnet when yours is larger, and nobody has measured that yet. A larger app takes more agents, up to the cap. The
+skill shows you the jobs, the personas and the planned agent count, and waits for your yes before it sends the persona
+agents.
 
 For a first impression of one flow, run a light audit: `/ux-audit http://localhost:3000 light "sign up"`. One persona agent
 does that one job, and you get a one-page report. No second agent repeats what it found, so the report says "not
