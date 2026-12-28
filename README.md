@@ -109,6 +109,12 @@ node validate.test.cjs
 The tests need only Node.js; with playwright-cli installed, they also try the browser scripts on a real page. The "skip bad
 JSON" lines they print are expected.
 
+The evals check what an agent does with the skill. `claude plugin eval` can't run the ones with a fixture app (those that
+have a `files/` folder): with Claude Code 2.1.358 its sandbox lets no app open a local port, so the test stops at once and
+the low score says nothing about the skill. Run those by hand: copy the eval's `files/` into an empty folder, start a
+Claude Code session there, give it the text of `prompt.md` below the second `---`, and compare what it wrote and did with
+each file in `graders/`. Two of the three run a real audit and use tokens like one.
+
 | Path | What it is |
 |---|---|
 | `SKILL.md` | Entry point: modes, safety rules, severity |
