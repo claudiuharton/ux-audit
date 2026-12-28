@@ -26,9 +26,9 @@ addresses compared, or earlier findings checked again, that is a full audit (`qu
    Read its `polish` notes too: one that breaks a WCAG A or AA criterion becomes a row, the rest go under "Small things".
 7. **Write `REPORT.md`** from the template below, in plain English: at most 10 rows, first what stopped the job, then what
    loses or falsifies data, then what slows people down. Effort: `S` a text, a style or a few lines in one place,
-   `M` the behavior of one component or screen, `L` several screens, the server or stored data. Whether people
-   understand or want something is a question for them: put it under "Not tested". Write "a customer's name", never
-   the name itself.
+   `M` the behavior of one component or screen, with its server code, `L` several screens, a new one, or stored data that
+   has to be converted. Whether people understand or want something is a question for them: put it under "Not tested".
+   Write "a customer's name", never the name itself.
 8. **Finish**: set `run_status` to `complete`, run `node <skill-dir>/validate.cjs --scan-text <output-dir>` until it passes
    (FULL-AUDIT.md, workflow step 6), and clean up (SKILL.md, "Execution safety"). Tell the user the result, the first
    three rows, that nobody checked them, and where the report is. Offer a `quick` audit if they want them checked.
