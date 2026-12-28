@@ -161,7 +161,7 @@ what takes judgment.
    the same code, or named no file. `node <skill-dir>/build-prompts.cjs <output-dir> editor-1 editor-2 …` gives each
    editor its 20 and `editor-1` your `report.json` too; `validate.cjs` prints how many it takes. Each also rates how much
    work every fix is (`fix.effort`: `S`, `M` or `L`). The report prints it, and lists as quick wins what is critical or
-   high, `S` and waits for no answer from the owner. If you change a fix later, look at its effort too. Send them all at once,
+   high and `S`, and says which of them wait for the owner's answer. If you change a fix later, look at its effort too. Send them all at once,
    since they open no browser, then run `merge-results.cjs` and the validator again: what they changed goes into
    `findings.json`, each record once, so your own changes afterwards stay. Read their reasons (`why` in
    `agents/editor-<n>/result.json`) and take back what the evidence doesn't bear out. In `notes.json`, `texts` says what

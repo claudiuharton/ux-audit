@@ -24,8 +24,8 @@ FOR EACH OF YOURS, as the developer who has to make this change tomorrow:
    "part_of" to "".
 6. Do the steps in "reproduction" start with the login they need and lead to the problem as written (window size, test data by name)? After the fix, would they
    end in what "expected" says? Correct whichever is wrong.
-7. How much work is the fix as it stands now, "Later: " left out? S: a text, a style or a few lines in one place. M: the behavior of one component or screen. L: several
-   screens, the server or stored data. Count everything it needs, tests and translations too; between two, take the larger.{{#no-source}} You can't see the code, so guess.{{/}}
+7. How much work is the fix as it stands now, "Later: " left out? S: a text, a style or a few lines in one place. M: the behavior of one component or screen, with its
+   server code. L: several screens, a new one, or stored data that has to be converted. A few lines on the server are still S. Count everything it needs, tests and translations too; between two, take the larger.{{#no-source}} You can't see the code, so guess.{{/}}
 Leave alone what is right: don't restyle. A fix is plain English on one line, for people who never saw this audit: first a sentence that makes sense alone and has
 no code, then one sentence for each further point. Say what the developer can't see in the code or would get wrong, and no more: most fixes fit in 120 words.
 Quote the app's words as they are, a label with its meaning if it isn't English ('Verschieben' (move)); instead of translating a whole sentence, say first what it
