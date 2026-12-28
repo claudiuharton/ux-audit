@@ -99,8 +99,9 @@ Guidance mode reads only the files for the question's domains; full audits choos
 - Delegation uses the Agent tool (`subagent_type: general-purpose`). Send agents in parallel, several in one message,
   with **at most 6 browser agents at work at once**, continued ones included, and the next as soon as one is done (in
   groups, if your calls return only when all of them are done). More than 6 is effectively load testing a dev server,
-  and it skews every timing. In a full audit, give lens agents and auditors `model: sonnet` when your own model is
-  larger; verifiers and editors keep yours, and so does the one agent of a light audit, since nobody checks it.
+  and it skews every timing. In a full audit, give lens agents `model: sonnet` when your own model is larger. Auditors
+  keep yours unless the user chose Sonnet for them, knowing the risk (FULL-AUDIT.md, "The plan needs a yes"). Verifiers
+  and editors keep yours, and so does the one agent of a light audit, since nobody checks it.
 
 ## Execution safety (all modes)
 
