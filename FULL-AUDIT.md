@@ -55,8 +55,8 @@ runs from), `login` (true or false), `do_not_open` (a list of routes), `writes` 
 `local` once the user said local uses only test services, `approved` for staging writes they approved, else `none`),
 `approved_writes` (the kinds they approved on staging, be it the first URL or the second; leave it out if none),
 `limits` (what else the user asked nobody to do, touch or report, in a sentence written to the agents; only this field
-reaches those who use the browser), `companions` (the selected ones), `tester_model` (which model lens
-agents and auditors ran on, such as `sonnet`) and `run_status` (`running` when written at the end of setup; at the end `complete` or `incomplete`).
+reaches those who use the browser), `companions` (the selected ones), `tester_model` and `auditor_model` (which model the lens
+agents and the auditors ran on, such as `sonnet`) and `run_status` (`running` when written at the end of setup; at the end `complete` or `incomplete`).
 
 ## Full audit planning
 
@@ -117,6 +117,17 @@ ask and no advance approval, stop after Phase 1 and report the plan. Record what
 verification later runs out of planned verifiers, set `run_status: "incomplete"` and list the unverified fingerprints.
 An unverified candidate is never reported as a finding.
 
+**The auditors' model is the user's choice.** When your own model is larger than Sonnet, ask for it together with the yes, and
+give both sides before they answer:
+- **Your model** (recommended): finds more, and costs more.
+- **Sonnet**: uses far fewer tokens, but misses problems, above all in accessibility. In the only comparison so far, on one
+  website, Sonnet auditors reported 2 of the 13 problems that a larger model's auditors had found there and checkers had
+  confirmed; other agents caught 3 more, and 8 were missing from the report. Checkers throw out wrong findings, but nobody
+  looks for missed ones, so a short report then says less about the app.
+
+If the request already names the model, take it and state its risk in the plan. With no answer, or no one to ask, use your
+own. With Sonnet, say in the report's `notes` that the auditors ran on a smaller model and may have missed problems.
+
 ### Coverage and prior runs
 
 No single pass is complete. [RECONNAISSANCE.md](RECONNAISSANCE.md) seeds `coverage-ledger.json` with
@@ -162,7 +173,8 @@ If there is no prior run, say so. Never imply that one run covers the whole app.
    the plan**. See [RECONNAISSANCE.md](RECONNAISSANCE.md).
 2. **Journey waves**: `node <skill-dir>/build-prompts.cjs <output-dir> <agent-id> …` writes each agent's instructions
    (here and in every later phase) and prints the line to send it. The line names no model: set it as SKILL.md says
-   under "Terminology", and note the one lens agents and auditors get as `tester_model` in `run-metadata.json`.
+   under "Terminology", and note what lens agents and auditors get as `tester_model` and `auditor_model` in
+   `run-metadata.json`.
    Send up to 6 lens agents at once, the next as soon as one is done (in `deep`, then a coverage critic). Once all
    have replied, here and in phases 3 and 4,
    `node <skill-dir>/merge-results.cjs <output-dir>` collects the results. See [JOURNEYS.md](JOURNEYS.md).
