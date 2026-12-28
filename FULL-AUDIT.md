@@ -55,8 +55,8 @@ runs from), `login` (true or false), `do_not_open` (a list of routes), `writes` 
 `local` once the user said local uses only test services, `approved` for staging writes they approved, else `none`),
 `approved_writes` (the kinds they approved on staging, be it the first URL or the second; leave it out if none),
 `limits` (what else the user asked nobody to do, touch or report, in a sentence written to the agents; only this field
-reaches those who use the browser), `companions` (the selected ones) and `run_status` (`running` when written at the end
-of setup; at the end `complete` or `incomplete`).
+reaches those who use the browser), `companions` (the selected ones), `tester_model` (which model lens
+agents and auditors ran on, such as `sonnet`) and `run_status` (`running` when written at the end of setup; at the end `complete` or `incomplete`).
 
 ## Full audit planning
 
@@ -161,8 +161,10 @@ If there is no prior run, say so. Never imply that one run covers the whole app.
    in to each test account, and a second time to those the `breaker` lens uses; seed the ledger; **get the user's yes on
    the plan**. See [RECONNAISSANCE.md](RECONNAISSANCE.md).
 2. **Journey waves**: `node <skill-dir>/build-prompts.cjs <output-dir> <agent-id> …` writes each agent's instructions
-   (here and in every later phase) and prints the line to send it. Send up to 6 lens agents at once, the next as
-   soon as one is done (in `deep`, then a coverage critic). Once all have replied, here and in phases 3 and 4,
+   (here and in every later phase) and prints the line to send it. The line names no model: set it as SKILL.md says
+   under "Terminology", and note the one lens agents and auditors get as `tester_model` in `run-metadata.json`.
+   Send up to 6 lens agents at once, the next as soon as one is done (in `deep`, then a coverage critic). Once all
+   have replied, here and in phases 3 and 4,
    `node <skill-dir>/merge-results.cjs <output-dir>` collects the results. See [JOURNEYS.md](JOURNEYS.md).
 3. **Screen audits**: `node <skill-dir>/build-screens.cjs <output-dir>` builds the screen pack, then domain
    auditors apply rubrics. See [SCREEN-AUDITS.md](SCREEN-AUDITS.md), [HEURISTICS.md](HEURISTICS.md) and the
