@@ -50,8 +50,9 @@ Loading this skill gives guidance by default. Loading it does not authorize the 
   end-to-end UX, usability or accessibility review, wants an earlier audit's findings checked again, or wants report files
   (`/ux-audit <url>` counts, unless it says `light`). Read [FULL-AUDIT.md](FULL-AUDIT.md) for setup, profiles, the plan
   gate and the six phases, then run them. If your context is summarized mid-run, or you go on with a run that was cut
-  off, first re-read FULL-AUDIT.md, the current phase's file, `run-metadata.json` and `jobs.json`. Once the agents still
-  at work have replied, run `node <skill-dir>/merge-results.cjs <output-dir>` and read `candidates.json` and the ledger.
+  off, first re-read this file (a summary keeps only its beginning), FULL-AUDIT.md, the current phase's file,
+  `run-metadata.json` and `jobs.json`. Once the agents still at work have replied, run
+  `node <skill-dir>/merge-results.cjs <output-dir>` and read `candidates.json` and the ledger.
 
 If the request could mean more than one mode, ask one focused question before creating files.
 
