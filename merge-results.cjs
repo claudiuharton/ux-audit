@@ -9,7 +9,7 @@
 //   notes.json            the agents' polish notes, what they left unresolved, and what each persona said in its own words
 const fs = require('fs');
 const path = require('path');
-const { severityOf } = require('./validate.cjs');
+const { severityOf, EFFORT } = require('./validate.cjs');
 
 const uniq = xs => [...new Set(xs)], EARLIER = 'the earlier run', LOOK = 'look at both, and if the rejection may be wrong, name the spare verifier as its "verifier" in candidates.json and have it check';
 
@@ -36,6 +36,7 @@ function merge(outDir) {
       if (typeof x.screen?.url === 'string') x.screen.url = x.screen.url.replace(/\?[^#]*/g, '').replace(/#(?!\/).*$/, ''); // a query can hold a token, and the validator refuses it
     }
     if (r.unchanged != null && !(Array.isArray(r.unchanged) && r.unchanged.every(x => x && typeof (x.fingerprint || x) === 'string'))) throw new Error('unchanged must be a list of fingerprints');
+    if (r.efforts != null && (typeof r.efforts !== 'object' || Array.isArray(r.efforts) || !Object.values(r.efforts).every(x => EFFORT.includes(x)))) throw new Error('efforts must give each fingerprint "S", "M" or "L"');
     return r;
   };
   const cands = has('candidates.json') ? read('candidates.json') : [], before = cands.length, found = has('findings.json') ? read('findings.json') : [];
@@ -160,7 +161,7 @@ function merge(outDir) {
     }
     const due = fp => found.find(f => f.fingerprint === fp && f.verdict !== 'rejected' && f.fix && !f.edited_by), left = [], joined = []; // each only once: what the parent changes afterwards stays
     for (const [id, e] of of(/^editor-\d+$/)) {
-      const yours = new Map((has(`agents/${id}/input.json`) ? read(`agents/${id}/input.json`).yours : []).sort((a, b) => (a.fingerprint === name(a)) - (b.fingerprint === name(b))).map(y => [name(y), y])), answers = new Map(), changed = [], stale = [];
+      const yours = new Map((has(`agents/${id}/input.json`) ? read(`agents/${id}/input.json`).yours : []).sort((a, b) => (a.fingerprint === name(a)) - (b.fingerprint === name(b))).map(y => [name(y), y])), answers = new Map(), changed = [], stale = [], unsized = [];
       if (![...yours.keys()].some(due)) continue; // merged before
       for (const x of [...(e.records || []), ...(e.unchanged || []).map(x => ({ fingerprint: x.fingerprint || x }))]) { // of two problems joined since, the answer on the one that stays counts
         if (x.fingerprint === name(x) || !yours.has(name(x)) || yours.get(name(x)).fingerprint === x.fingerprint) answers.set(name(x), { ...answers.get(name(x)), ...x });
@@ -173,13 +174,15 @@ function merge(outDir) {
         if (['title', 'effect', 'expected', 'root_cause', 'reproduction', 'fix'].some(k => JSON.stringify(f[k]) !== JSON.stringify(had[k])) || ('part_of' in r && ![had.part_of || '', r.part_of || ''].includes(f.part_of || ''))) { stale.push(fingerprint); continue; }
         const rest = Object.fromEntries((f.verdict === 'confirmed' ? ['title', 'effect', 'expected', 'root_cause', 'reproduction', 'part_of'] : ['title', 'part_of']).filter(k => r[k]).map(k => [k, r[k]]));
         const fix = Object.fromEntries(Object.entries({ ...(typeof r.fix === 'string' ? { change: r.fix } : r.fix), ...(location && { location }) }).filter(([, v]) => v)), apart = f.part_of && 'part_of' in r && !r.part_of;
-        const anew = fix.change && fix.change !== f.fix.change;
-        Object.assign(f, rest, { edited_by: id, fix: { ...(anew ? { location: f.fix.location } : f.fix), ...fix } }); // "tried" was about the old one
+        const anew = fix.change && fix.change !== f.fix.change, effort = (e.efforts || {})[had.fingerprint];
+        Object.assign(f, rest, { edited_by: id, fix: { ...(anew ? { location: f.fix.location } : f.fix), ...fix, ...(effort && { effort }) } }); // "tried" was about the old one
         if (apart) delete f.part_of; // it needs a change of its own after all
+        if (!f.fix.effort && !f.part_of) unsized.push(fingerprint);
         if (rest.part_of || anew) joined.push([f, yours, anew]);
         if (apart || Object.keys({ ...fix, ...rest }).length) changed.push(fingerprint);
       }
       if (changed.length) say.push(`${id} changed ${changed.length} of its ${yours.size} (why: agents/${id}/result.json): ${changed.join(', ')}`);
+      if (unsized.length) say.push(`${id} left out the effort of ${unsized.join(', ')}: set fix.effort in findings.json yourself ("S", "M" or "L")`);
       left.push([id, stale, [...yours.keys()].filter(fp => !stale.includes(fp))]);
     }
     for (const [id, stale, others] of left) { // another editor may have had them since

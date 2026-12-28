@@ -267,7 +267,7 @@ if (stage === from) return;
     </div>
     <p class="files-intro">A full audit writes four files into a folder of its own, <code translate="no">~/ux-audit/your-app/run-1/</code>:</p>
     <dl class="files">
-      <div><dt><code translate="no">REPORT.md</code></dt><dd>Who got through, what works, and what to fix in which order</dd></div>
+      <div><dt><code translate="no">REPORT.md</code></dt><dd>Who got through, what works, what to fix in which order, and how much work each fix is</dd></div>
       <div><dt><code translate="no">FINDINGS-DETAIL.md</code></dt><dd>Every confirmed problem with its picture, cause, fix and steps to check that fix</dd></div>
       <div><dt><code translate="no">NEEDS-VALIDATION.md</code></dt><dd>What only real people can tell you, with a short test for each question</dd></div>
       <div><dt><code translate="no">findings.json</code></dt><dd>The same results as data. To get something fixed, just say “Fix F1 and&nbsp;F9”</dd></div>
@@ -305,6 +305,7 @@ if (stage === from) return;
       <table class="sizes">
         <thead><tr><th scope="col">Size</th><th scope="col">Agents</th><th scope="col">Time</th><th scope="col">Output tokens</th><th scope="col">Who tests</th></tr></thead>
         <tbody>
+          <tr><th scope="row"><code translate="no">light</code></th><td>1</td><td>Minutes: 3 for the agent in the only test, on a tiny app</td><td>Not measured</td><td>One of the six, with one job. Nobody checks what it finds, and the report says so</td></tr>
           <tr><th scope="row"><code translate="no">quick</code></th><td>10 to 16, at most 24</td><td>2 to 5 hours</td><td>1 to 3 million</td><td>First-time user, keyboard only, edge cases</td></tr>
           <tr><th scope="row"><code translate="no">standard</code>, if you don’t say</th><td>22 to 27, at most 48</td><td>4 to 6 hours</td><td>5 to 6 million</td><td>All six</td></tr>
           <tr><th scope="row"><code translate="no">deep</code></th><td>25, at most 80</td><td>7.5 hours</td><td>4.5 million</td><td>All six, also with the less important jobs, then a second round for the gaps</td></tr>

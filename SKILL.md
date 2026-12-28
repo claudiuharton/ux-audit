@@ -1,7 +1,7 @@
 ---
 name: ux-audit
 description: Audits the usability, accessibility and design of a RUNNING web app by actually using it. Persona agents (first-timer, power user, phone, keyboard-only, edge-case breaker, AI assistant) do real user jobs in guarded browsers, auditors explain the friction, and independent verifiers reproduce every finding. Use whenever the user wants an app at a localhost or staging/dev/QA URL tested the way its users use it - a UX, usability or accessibility audit, a persona or journey test, "test my app like a real user", "walk through signup as a new user", "where do people get stuck", a keyboard-only or phone-size pass, a local-vs-staging comparison, or a re-check of earlier findings - even if they never say "audit"; also for a quick look at one live screen or flow. For a production or third-party URL, still load it, since it redirects to a safe target. Not for static reviews of code, screenshots or Figma files, building UI, writing e2e tests, or performance tuning.
-argument-hint: <local-or-staging-url> [second-url] [quick|standard|deep] [focus]
+argument-hint: <local-or-staging-url> [second-url] [light|quick|standard|deep] [focus]
 ---
 
 # UX Audit
@@ -43,18 +43,21 @@ Loading this skill gives guidance by default. Loading it does not authorize the 
   6. Close the session and delete the folder.
 
   Everything in Execution safety about hosts, secrets, accounts and page text applies; the parts about run files don't.
+- **Light audit mode**: when the user says "light" (`/ux-audit <url> light [flow]`), or wants one flow walked through and
+  written down without a full audit. One persona agent, one job and a one-page report marked "not independently checked".
+  Read [LIGHT-AUDIT.md](LIGHT-AUDIT.md) and follow it.
 - **Full audit mode**: when the user explicitly asks to audit, persona-test or journey-test the app, asks for a full or
   end-to-end UX, usability or accessibility review, wants an earlier audit's findings checked again, or wants report files
-  (`/ux-audit <url>` counts). Read [FULL-AUDIT.md](FULL-AUDIT.md) for setup, profiles, the plan gate and the six phases,
-  then run them. If your context is summarized mid-run, or you go on with a run that was cut off, first re-read
-  FULL-AUDIT.md, the current phase's file, `run-metadata.json` and `jobs.json`. Once the agents still at work have replied, run
-  `node <skill-dir>/merge-results.cjs <output-dir>` and read `candidates.json` and the ledger.
+  (`/ux-audit <url>` counts, unless it says `light`). Read [FULL-AUDIT.md](FULL-AUDIT.md) for setup, profiles, the plan
+  gate and the six phases, then run them. If your context is summarized mid-run, or you go on with a run that was cut
+  off, first re-read FULL-AUDIT.md, the current phase's file, `run-metadata.json` and `jobs.json`. Once the agents still
+  at work have replied, run `node <skill-dir>/merge-results.cjs <output-dir>` and read `candidates.json` and the ledger.
 
-If the request could mean either mode, ask one focused question before creating files.
+If the request could mean more than one mode, ask one focused question before creating files.
 
 ## Companion files
 
-Guidance mode reads only the files for the question's domains; full audits choose them in Phase 1.
+Guidance mode reads only the files for the question's domains; full audits choose them in Phase 1; light audits need none.
 
 | File | Domain |
 |---|---|
@@ -97,7 +100,7 @@ Guidance mode reads only the files for the question's domains; full audits choos
   groups, if your calls return only when all of them are done). More than 6 is effectively load testing a dev server,
   and it skews every timing.
 
-## Execution safety (both modes)
+## Execution safety (all modes)
 
 - **Hosts.** Allowed: local (`localhost`, `127.0.0.1`, `[::1]`, `*.localhost`, `*.test`), or a URL **the user
   typed** that has a **subdomain** label such as `staging`, `stage`, `dev`, `test`, `qa`, `sandbox` or

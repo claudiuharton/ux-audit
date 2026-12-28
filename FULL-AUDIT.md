@@ -62,7 +62,8 @@ of setup; at the end `complete` or `incomplete`).
 
 ### Profiles
 
-This table is the single source of truth. The default is `standard`.
+This table is the single source of truth. The default is `standard`. `light` isn't one of them: it checks nothing twice and
+has its own file, [LIGHT-AUDIT.md](LIGHT-AUDIT.md).
 
 | | `quick` | `standard` | `deep` |
 |---|---|---|---|

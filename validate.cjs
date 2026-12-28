@@ -12,6 +12,7 @@ const FP = /^[A-Za-z0-9][A-Za-z0-9._:/@+-]*$/;
 const AGENT = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const SEG = '[A-Za-z0-9._-]+';
 const SCREEN_DOMAINS = ['ux', 'a11y', 'craft', 'content', 'motion', 'perf', 'responsive'];
+const EFFORT = ['S', 'M', 'L'], FIX_SHAPE = 'fix needs change and location (string or null), tried only as a sentence, and effort only as "S", "M" or "L"';
 const JOURNEY_UNIT = new RegExp(`^journey:${SEG}:${SEG}:${SEG}:${SEG}$`);
 const SCREEN_UNIT = new RegExp(`^screen:${SEG}:(${SCREEN_DOMAINS.join('|')})$`);
 // The 55 level A and AA criteria of WCAG 2.2 (4.1.1 was removed; AAA ones such as 2.3.3 are advice, not failures).
@@ -160,7 +161,7 @@ function validateFindings(records, { skillDir = __dirname, baseDir = null, prior
       const nonEmpty = x => !baseDir || refProblem(x.ref, baseDir) ? !baseDir : fs.statSync(path.join(baseDir, x.ref.split('#')[0]), { throwIfNoEntry: false })?.size > 0;
       if (arr(r.evidence) && str(r.verified_by) && !r.evidence.some(x => own(x) && nonEmpty(x))) e(`${r.prior === 'fixed' ? 'fixed' : 'confirmed'} needs evidence from a non-empty file the verifier wrote (under agents/${r.verified_by}/)`);
     };
-    const fixOk = f => f && str(f.change) && (f.location === null || str(f.location)) && (f.tried === undefined || str(f.tried));
+    const fixOk = f => f && str(f.change) && (f.location === null || str(f.location)) && (f.tried === undefined || str(f.tried)) && (f.effort === undefined || EFFORT.includes(f.effort));
     if ('part_of' in r) { // records one change would settle: the report shows them under one finding
       const lead = records.find(x => x && x.fingerprint === r.part_of);
       if (r.verdict === 'rejected' || !lead || lead === r || lead.verdict !== 'confirmed' || 'part_of' in lead) e('part_of must name another confirmed finding that isn\'t part of one itself');
@@ -181,7 +182,7 @@ function validateFindings(records, { skillDir = __dirname, baseDir = null, prior
       if (typeof r.hit_blind !== 'boolean') e("hit_blind must be true or false: did the verifier's blind run already show it?");
       if (!arr(r.reproduction, 1) || !r.reproduction.every(str)) e('reproduction needs 1+ steps');
       if ('conditions' in r && typeof r.conditions !== 'string') e('conditions must be a string');
-      if (!fixOk(r.fix)) e('fix needs change and location (string or null), and tried only as a sentence');
+      if (!fixOk(r.fix)) e(FIX_SHAPE);
       if (!agents(r.found_by)) e('found_by needs 1+ agent ids');
       else if (baseDir && !['still-open', 'fixed'].includes(r.prior)) r.found_by.filter(a => !fs.existsSync(path.join(baseDir, 'agents', a))).forEach(a => e(`found_by ${a} has no agents/${a}/ folder`));
       const want = severityOf(r);
@@ -195,7 +196,7 @@ function validateFindings(records, { skillDir = __dirname, baseDir = null, prior
       if (!agents(r.found_by)) e('found_by needs 1+ agent ids');
       if (!arr(r.validation_plan, 1) || !r.validation_plan.every(p => p && ['method', 'participants', 'task', 'success_signal'].every(k => str(p[k])))) e('validation_plan needs 1+ {method, participants, task, success_signal}');
       if ('severity' in r) e('needs_validation must not have severity');
-      if ('fix' in r && !fixOk(r.fix)) e('fix needs change and location (string or null), and tried only as a sentence');
+      if ('fix' in r && !fixOk(r.fix)) e(FIX_SHAPE);
     } else if (r.verdict === 'rejected') {
       if (!str(r.reason)) e('reason required');
       if ('severity' in r) e('rejected must not have severity');
@@ -325,7 +326,7 @@ function main(argv) {
     ...(unread ? [`${unread} fix${unread > 1 ? 'es' : ''} no editor has checked yet: ${busy.length ? `wait for ${busy.join(', ')}. Only if one is lost, ` : 'once report.json is written, '}send editor-${past + 1}${editors > 1 ? ` to editor-${past + editors}` : ''} (VALIDATION-AND-REPORTING.md, Phase 6)`] : [])] };
 }
 
-module.exports = { validateFindings, validateLedger, main, WCAG, SEV, OUTCOME, inUse, severityOf };
+module.exports = { validateFindings, validateLedger, main, WCAG, SEV, EFFORT, OUTCOME, inUse, severityOf };
 
 if (require.main === module) {
   const { code, out } = main(process.argv.slice(2));

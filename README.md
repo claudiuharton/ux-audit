@@ -41,7 +41,7 @@ For a full audit, start your app and run:
 /ux-audit http://localhost:3000
 ```
 
-The full form is `/ux-audit <url> [second-url] [quick|standard|deep] [focus]`. A second URL adds a comparison, for
+The full form is `/ux-audit <url> [second-url] [light|quick|standard|deep] [focus]`. A second URL adds a comparison, for
 example local against staging. For the comparison alone, say so: "Only tell me what differs." In tests that took 7
 or 8 agents and 2 to 4 hours.
 
@@ -57,6 +57,11 @@ agents, 2 to 5 hours (6.5 on an overloaded computer) and 1 to 3 million output t
 and, side by side, about half an hour in all. A larger app takes more agents, up to the cap. The skill shows you the
 jobs, the personas and the planned agent count, and waits for your yes before it sends the persona agents.
 
+For a first impression of one flow, run a light audit: `/ux-audit http://localhost:3000 light "sign up"`. One persona agent
+does that one job, and you get a one-page report. No second agent repeats what it found, so the report says "not
+independently checked" at the top and gives no severities. It takes the first-timer unless you name another persona. In
+the only test so far, on a tiny app, the agent needed 3 minutes.
+
 For a quick look at one screen, just ask: "Is the signup form OK for keyboard-only users?" That skips the full audit and
 writes no report.
 
@@ -64,10 +69,12 @@ writes no report.
 
 A full audit writes to `~/ux-audit/<app-name>/run-<N>/`:
 
-- `REPORT.md`: the summary to read first
+- `REPORT.md`: the summary to read first, with an effort estimate for each fix (S, M or L) and the quick wins
 - `FINDINGS-DETAIL.md`: every confirmed finding, with evidence and a fix
 - `NEEDS-VALIDATION.md`: open questions that need real users, each with a test and often a small fix that spares you the test
 - `findings.json`: the same results as data, shaped like `record-examples.json`
+
+A light audit writes only a `REPORT.md`, and the agent's log and pictures, to `~/ux-audit/<app-name>/light-<N>/`.
 
 Run it again later and it re-checks the earlier findings, marks each as fixed or still open, and adds what is new. For
 that check alone, ask "Are the problems from the last audit gone?" In a test, 24 findings took 7 agents and 70 minutes.
@@ -104,6 +111,7 @@ JSON" lines they print are expected.
 |---|---|
 | `SKILL.md` | Entry point: modes, safety rules, severity |
 | `FULL-AUDIT.md`, `RECONNAISSANCE.md`, `JOURNEYS.md`, `SCREEN-AUDITS.md`, `VALIDATION-AND-REPORTING.md` | The full audit, phase by phase |
+| `LIGHT-AUDIT.md` | The light audit: one agent, one job, one page |
 | Other `.md` guides | One guide per domain, such as accessibility or copy |
 | `prompts/` | The templates of the agents' instructions |
 | `checks/` | Browser scripts and settings: host guard, accessibility scan (with axe-core), screen-reader view, Tab walk, color-blindness filter |
