@@ -159,7 +159,9 @@ what takes judgment.
 3. **Have every fix checked.** So far nobody has read one as the developer who has to make it. In three real audits half
    of them could not be built as written: they contradicted another fix or a written decision, broke something that uses
    the same code, or named no file. `node <skill-dir>/build-prompts.cjs <output-dir> editor-1 editor-2 …` gives each
-   editor its 20 and `editor-1` your `report.json` too; `validate.cjs` prints how many it takes. Send them all at once,
+   editor its 20 and `editor-1` your `report.json` too; `validate.cjs` prints how many it takes. Each also rates how much
+   work every fix is (`fix.effort`: `S`, `M` or `L`). The report prints it, and lists as quick wins what is critical or
+   high, `S` and waits for no answer from the owner. If you change a fix later, look at its effort too. Send them all at once,
    since they open no browser, then run `merge-results.cjs` and the validator again: what they changed goes into
    `findings.json`, each record once, so your own changes afterwards stay. Read their reasons (`why` in
    `agents/editor-<n>/result.json`) and take back what the evidence doesn't bear out. In `notes.json`, `texts` says what

@@ -1,5 +1,5 @@
 {
-  "$comment": "One findings.json record of each kind. validate.cjs checks every field and says what is wrong. Leave a field out rather than setting it to null; only journey must be null when no job passes that part of the app, and location when there is no source. Optional: conditions (only what the problem needs beyond a normal visit, such as 'viewport 320x800; forced-colors active'), wcag (a list, required for domain a11y), prior (new, still-open or fixed, only when an earlier run exists), fix.tried (what an auditor changed on the open page to try the fix, and what it then saw), and part_of (the fingerprint of the finding whose fix also settles this record).",
+  "$comment": "One findings.json record of each kind. validate.cjs checks every field and says what is wrong. Leave a field out rather than setting it to null; only journey must be null when no job passes that part of the app, and location when there is no source. Optional: conditions (only what the problem needs beyond a normal visit, such as 'viewport 320x800; forced-colors active'), wcag (a list, required for domain a11y), prior (new, still-open or fixed, only when an earlier run exists), fix.tried (what an auditor changed on the open page to try the fix, and what it then saw), fix.effort (S, M or L, from the editors), and part_of (the fingerprint of the finding whose fix also settles this record).",
   "examples": [
     {
       "verdict": "confirmed",
@@ -23,7 +23,7 @@
       "severity": "critical",
       "severity_votes": {"parent": "critical", "verifier": "critical", "rater": "high"},
       "priority_rationale": "A core job saves wrong data without a warning",
-      "fix": {"change": "Read typed dates in the user's own order, and show the result in words (\"5 March 2027\") under the field", "location": "src/invoices/NewForm.tsx:42"},
+      "fix": {"change": "Read typed dates in the user's own order, and show the result in words (\"5 March 2027\") under the field", "location": "src/invoices/NewForm.tsx:42", "effort": "M"},
       "found_by": ["lens-first-timer-member-w1"],
       "verified_by": "verify-1"
     },

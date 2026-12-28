@@ -24,6 +24,8 @@ FOR EACH OF YOURS, as the developer who has to make this change tomorrow:
    "part_of" to "".
 6. Do the steps in "reproduction" start with the login they need and lead to the problem as written (window size, test data by name)? After the fix, would they
    end in what "expected" says? Correct whichever is wrong.
+7. How much work is the fix as it stands now, "Later: " left out? S: a text, a style or a few lines in one place. M: the behavior of one component or screen. L: several
+   screens, the server or stored data. Count everything it needs, tests and translations too; between two, take the larger.{{#no-source}} You can't see the code, so guess.{{/}}
 Leave alone what is right: don't restyle. A fix is plain English on one line, for people who never saw this audit: first a sentence that makes sense alone and has
 no code, then one sentence for each further point. Say what the developer can't see in the code or would get wrong, and no more: most fixes fit in 120 words.
 Quote the app's words as they are, a label with its meaning if it isn't English ('Verschieben' (move)); instead of translating a whole sentence, say first what it
@@ -41,7 +43,8 @@ most, those that save the most work when settled in one place.
 Write {{agent-dir}}/result.json, and nothing else:
 {"records": [{"fingerprint": "…", "why": "what was wrong, in one sentence", and only the fields you change, each one whole:
    "fix": {"change": "…", "location": "src/a.ts:3, src/b.ts:10-12", "tried": "the old one, if what was tried is still in the fix"}, "root_cause": "…", "expected": "…", "reproduction": ["…"], "part_of": "…", "title": "…", "effect": "…"}],
- "unchanged": ["<fingerprint of each one that is right as it stands>"]{{#report}},
+ "unchanged": ["<fingerprint of each one that is right as it stands>"],
+ "efforts": {"<fingerprint of each of yours, changed or not>": "S|M|L"}{{#report}},
  "texts": [{"where": "summary", "wrong": "…", "instead": "…"}],
  "patterns": [{"mistake": "…", "fingerprints": ["…"], "once": "how to settle it in one place"}]{{/}}}
-Each of yours stands in "records" or in "unchanged". The parent reads that file: reply only DONE.
+Each of yours stands in "records" or in "unchanged", and in "efforts". The parent reads that file: reply only DONE.
