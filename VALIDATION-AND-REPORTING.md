@@ -1,5 +1,8 @@
 # Validation, Structured Output and Reporting
 
+Contents: Phase 4, validate every candidate · Severity: three separate ratings · Phase 5, `findings.json` · Phase 6, the
+reports
+
 ### Phase 4: Independently validate every candidate
 
 Copy a saved session file for each planned verifier now, as `auth/verify-<n>.json` (and `auth/verify-<n>-<role>.json`

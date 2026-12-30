@@ -1,5 +1,8 @@
 # Journey Waves
 
+Contents: Phase 2 · Lenses · Locale for the `mobile` lens · The agents' instructions · Candidate gate · Structured lens
+result · Parent consolidation and ledger update · Coverage critic
+
 ### Phase 2: Lens agents work through the jobs (in `deep`, then a coverage critic runs)
 
 Send one agent per **lens × role** on the primary environment (ID `lens-<lens>-<role>-w<n>`), at most 6 at once, the

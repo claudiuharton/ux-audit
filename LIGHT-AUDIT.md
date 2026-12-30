@@ -7,7 +7,8 @@ addresses compared, or earlier findings checked again, that is a full audit (`qu
 
 1. **Set up** as in FULL-AUDIT.md, "Full audit setup", with one URL and the folder `~/ux-audit/<app-name>/light-<N>` instead
    of `run-<N>` (a full audit then doesn't take it for an earlier run). In `run-metadata.json`, `profile` is `"light"`,
-   `focus` the job's name, `agent_cap` 1 and `companions` `[]`. Write no ledger and no `app-map.md`.
+   `focus` the job's name, `agent_cap` 1, `companions` `[]`, and `own_model` is what the agent runs on too.
+   Write no ledger and no `app-map.md`.
 2. **Choose the job**: the flow the user named, else the one the app exists for. Find out what RECONNAISSANCE.md, Phase 1,
    says about jobs (step 1), roles (2), pages not to open (3), service safety (5) and the login (7), for this job only.
    `jobs.json` holds just this job, with `core: true`. If it needs a record that isn't there, get one as `needs` and
@@ -68,4 +69,6 @@ Nobody has tried these fixes. Effort is an estimate<, a rough one: nobody saw th
 ## What the test left behind
 
 <everything whose name starts with `<run-tag>-`, and what the log calls `created-unnamed`; or "Nothing was saved.">
+
+Made with <the line in `versions.json`>, <`browser`>, on <`own_model`>.
 ```

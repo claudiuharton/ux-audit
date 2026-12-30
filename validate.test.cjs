@@ -426,6 +426,12 @@ fs.rmSync(run, { recursive: true, force: true });
   assert.strictEqual(text('$12/month at step 2/4 of /invoices/42 or https://x.test/verify/483920 or x.test/verify/483920'), '$12/month at step 2/4 of /invoices/:id or https://x.test/verify/:id or x.test/verify/:id');
   fs.rmSync(d, { recursive: true, force: true });
 }
+{ // --earlier-runs: a .test name is on this computer too, so its port and name may change; .test inside a public name is not
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'uxv-runs-')), w = (n, url, run_status, recs) => { fs.mkdirSync(path.join(root, `run-${n}`)); fs.writeFileSync(path.join(root, `run-${n}/run-metadata.json`), JSON.stringify({ targets: [{ url }], run_status })); if (recs) fs.writeFileSync(path.join(root, `run-${n}/findings.json`), JSON.stringify(recs)); };
+  w(1, 'http://myapp.test:8080/', 'complete', [{ fingerprint: 'S-a:x:y', verdict: 'confirmed', title: 'a' }]); w(2, 'https://myapp.test.example.com/', 'complete', [{ fingerprint: 'S-b:x:y', verdict: 'confirmed', title: 'b' }]); w(3, 'http://myapp.test:8081/', 'running'); w(4, 'http://localhost:3000/', 'running');
+  for (const n of [3, 4]) assert.match(main(['--earlier-runs', path.join(root, `run-${n}`)]).out.join(), /: 1 open findings from run-1\b.*run-2 left out: it tested myapp\.test\.example\.com/);
+  fs.rmSync(root, { recursive: true, force: true });
+}
 { // --earlier-runs: the newest record of every finding, from the finished runs of the same app: on this computer its port may change
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'uxv-runs-')), w = (n, meta, recs) => { fs.mkdirSync(path.join(root, `run-${n}`)); fs.writeFileSync(path.join(root, `run-${n}/run-metadata.json`), JSON.stringify({ targets: [{ url: 'http://localhost:3000/' }], run_status: 'complete', ...meta })); if (recs) fs.writeFileSync(path.join(root, `run-${n}/findings.json`), JSON.stringify(recs)); };
   const rec = (f, verdict = 'confirmed') => ({ fingerprint: f, verdict, title: f });
@@ -846,6 +852,12 @@ fs.rmSync(run, { recursive: true, force: true });
   w('candidates.json', [{ fingerprint: S, title: 'A', also: ['S-a:x:copy'], found_by: ['lens-x'], verifier: 'verify-1' }]); w('findings.json', []); w('agents/verify-1/result.json', { records: [{ fingerprint: S, verdict: 'rejected', reason: 'r' }, clone(ok, { fingerprint: 'S-a:x:copy' })], new_candidates: [{ fingerprint: S, title: 'MINE' }] }); merge(d); assert.deepStrictEqual(r('candidates.json').map(c => c.fingerprint), [S]); saw('confirmed verify-1');
   w('findings.json', [{ fingerprint: S, verdict: 'confirmed', verified_by: 'verify-1' }]); merge(d); assert.deepStrictEqual(r('findings.json')[0].severity_votes, {}); fs.rmSync(d, { recursive: true, force: true });
 }
+{ // build-prompts: what a run is made with is noted once, and again only when something was updated
+  const { recordVersions } = require('./build-prompts.cjs'), d = fs.mkdtempSync(path.join(os.tmpdir(), 'uxv-versions-')), seen = () => JSON.parse(fs.readFileSync(path.join(d, 'versions.json'), 'utf8')), on = v => cmd => { if (/^playwright/.test(cmd) && !v) throw new Error('not found'); return `${v}\n`; };
+  recordVersions(d, on('1.0')); recordVersions(d, on('1.0')); assert.strictEqual(seen().length, 1); assert.match(seen()[0], /^ux-audit \S+, playwright-cli 1\.0, Node \d+\.\d+\.\d+, axe-core \d+\.\d+\.\d+$/);
+  recordVersions(d, on('1.1')); assert.deepStrictEqual(seen().map(v => v.match(/playwright-cli (\S+),/)[1]), ['1.0', '1.1']); recordVersions(d, on('')); assert.match(seen()[2], /playwright-cli unknown,/, 'a missing tool stops nothing');
+  fs.rmSync(d, { recursive: true, force: true });
+}
 { // build-report: every finding is in it once, in fix order, and the parts the parent writes are checked
   const { buildReport } = require('./build-report.cjs');
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'uxv-report-')), w = (f, x) => { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), typeof x === 'string' ? x : JSON.stringify(x)); };
@@ -882,6 +894,13 @@ fs.rmSync(run, { recursive: true, force: true });
   for (const [x, why] of [[{ summary: '' }, /summary is missing/], [{ works: undefined }, /works must be a list/], [{ session: null }, /session is missing/], [{ session: { who: 'x', tasks: Array(7).fill(own.session.tasks[0]) } }, /1 to 6 tasks/], [{ session: { who: 'x', tasks: [{ task: 't', success: 's', answers: ['S-no:x:y'] }] } }, /no finding S-no:x:y/]]) { w('report.json', { ...own, ...x }); assert.throws(() => buildReport(d), why); }
   w('report.json', { ...own, session: null }); w('findings.json', []); w('agents/audit-a11y-1/result.json', {}); w('run-metadata.json', { ...meta, writes: 'none' }); buildReport(d); assert.match(md('REPORT.md'), /Partial audit\*\* \([^)]*told to save and send nothing/); assert.match(md('REPORT.md'), /No confirmed problems\. That is a result of this run[\s\S]*No accessibility auditor said which criteria it left out[\s\S]*Nobody went through zoom[^\n]+ on any screen[\s\S]*not allowed to save anything/);
   { const jobs = md('jobs.json'); w('jobs.json', [{ id: 'J-other', name: 'Other' }]); w('coverage-ledger.json', []); buildReport(d); w('jobs.json', jobs); } assert.match(md('REPORT.md'), /did not judge whole jobs\.\n\n## What works[\s\S]*only checked the earlier findings again\.\n\n## Limits/, 'a re-check whose verifiers did no job has no empty table'); assert.match(md('REPORT.md'), /\d AI agents? checked the earlier findings again\. No real users/);
+  { // what made the report, and the warning about a smaller auditors' model, only when there were auditors
+    const about = x => { w('run-metadata.json', { ...meta, ...x }); buildReport(d); return md('REPORT.md'); }, small = /## Limits\n[\s\S]*- The auditors ran on a smaller AI model \(sonnet\)\.[\s\S]*## What the test left behind/;
+    const old = about({}); assert.match(old, /- Made with skill and tool versions that were not recorded\. Browser: not recorded\.\n- AI models: testers not recorded, auditors not recorded, everyone else not recorded\.\n/); assert.doesNotMatch(old, /smaller AI model/);
+    w('versions.json', ['ux-audit abc1234', 'ux-audit def5678']); const now = about({ browser: 'Chrome 159', tester_model: 'sonnet', auditor_model: 'sonnet', own_model: 'opus' });
+    assert.match(now, /- Made with ux-audit abc1234; updated during the run to ux-audit def5678\. Browser: Chrome 159\.\n- AI models: testers sonnet, auditors sonnet, everyone else opus\.\n/); assert.match(now, small); assert.doesNotMatch(about({ tester_model: 'sonnet', auditor_model: 'opus' }), /smaller AI model/);
+    fs.renameSync(path.join(d, 'agents/audit-a11y-1'), path.join(d, 'away')); const none = about({ auditor_model: 'sonnet' }); assert.doesNotMatch(none, /smaller AI model|auditors sonnet/); fs.renameSync(path.join(d, 'away'), path.join(d, 'agents/audit-a11y-1')); fs.rmSync(path.join(d, 'versions.json'));
+  }
   w('run-metadata.json', { ...meta, run_status: 'running' }); assert.throws(() => buildReport(d), /set run_status/);
   const two = { ...meta, targets: [...meta.targets, { url: 'https://staging.example.com/', env: 'staging' }] }, parity = (status, outcome) => w('coverage-ledger.json', [U('journey:J-pay:parity:anon:both', status, outcome)]);
   w('jobs.json', [{ id: 'J-pay', name: 'Pay a bill' }, { id: 'J-stop', name: 'Sign up', stop: 'at the password field.' }, { id: 'J-ok', name: 'Find a bill' }, { id: 'J-low', name: 'Rename a bill' }, { id: 'J-gave', name: 'Export bills' }, { id: 'J-join', name: 'Join' }]); w('agents/lens-first-timer-anon-w1/steps.jsonl', '');

@@ -1,5 +1,8 @@
 # Reconnaissance
 
+Contents: Phase 1, with step 1 Jobs, 2 Roles and accounts, 3 Screens, 4 Design system, 5 Service safety and build type,
+6 Environments, 7 The user logs in, 8 Companions, 9 The plan · Prior-run input · Coverage ledger
+
 ### Phase 1: Map the app and plan coverage
 
 The parent does this phase. For a large repo you may send one `recon` agent to map routes and the design

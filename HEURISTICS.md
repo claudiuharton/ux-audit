@@ -40,6 +40,9 @@ anyone goes under `polish`; a visible defect off every journey's path is a candi
   grouping.
 - **Onboarding and empty states**: first use and zero data explain what to do next. Look for blank tables,
   "No data" with no action, and features that only work after setup nobody explained.
+- **Help and documentation**: where people need an explanation, help is there, easy to find, and says in steps what to do.
+  Look for a field or step nobody explains, help that takes people away from their unfinished work, help that describes
+  an older version, dead help links, and no way to ask someone when stuck. A screen that explains itself needs no help.
 - **Deceptive patterns**: the design chooses for the user or presses them. Look for paid or consent options already
   ticked, costs added late, an account demanded in the middle of another job, guilt-worded ways to say no, fake urgency,
   and cancelling that is harder than signing up. The element itself is the effect: no lens has to trip over it.

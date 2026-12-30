@@ -108,7 +108,7 @@ function severityOf(r) {
 
 // The newest record of every fingerprint in the finished runs beside this one (run-<n>) with the same primary URL. Not just the
 // last run's: a scoped or unfinished run leaves open findings out.
-const LOCAL = /^(localhost|127(\.\d+){3}|\[::1\]|.+\.localhost)(:\d+)?$/; // the same app takes another port from one day to the next
+const LOCAL = /^(localhost|127(\.\d+){3}|\[::1\]|.+\.(localhost|test))(:\d+)?$/; // the same app takes another port from one day to the next
 function earlierFindings(outDir, anyAddress = false, without = []) {
   const root = path.dirname(outDir), num = d => Number((/^run-(\d+)$/.exec(d) || [])[1]), by = new Map();
   const read = (d, f) => JSON.parse(fs.readFileSync(path.join(root, d, f), 'utf8')), url = m => new URL(m.targets[0].url).host;
