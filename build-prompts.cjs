@@ -9,9 +9,10 @@
 //   severity-1, critic-<n>                agents/<id>/prompt.md (severity-1 also gets severity-input.json)
 //   editor-<n>                            agents/<id>/prompt.md and input.json: its share of the unchecked fixes in findings.json, about 20
 // Reads run-metadata.json and jobs.json, and marks the units of a lens or audit agent in_progress in coverage-ledger.json. In a template {{name}} is a value, {{#a b}}...{{/}} stays when one of the tags is
-// on, and {{^a b}}...{{/}} when none is. Prints the one line to send each agent.
+// on, and {{^a b}}...{{/}} when none is. Prints the one line to send each agent, and notes in versions.json what the run is made with.
 const fs = require('fs');
 const path = require('path');
+const { execSync } = require('child_process');
 const { readLines, packs } = require('./build-screens.cjs');
 const { SEV } = require('./validate.cjs');
 
@@ -175,10 +176,20 @@ function buildPrompts(outDir, wanted) {
   });
 }
 
-module.exports = { buildPrompts, fill };
+// Two audits can only be compared when their reports say what made them. A second line means that something was updated during the run.
+function recordVersions(outDir, run = cmd => execSync(cmd, { cwd: __dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })) {
+  const ask = cmd => { try { return run(cmd).trim() || 'unknown'; } catch { return 'unknown'; } };
+  const skill = fs.existsSync(path.join(__dirname, '.git')) ? ask('git describe --always --dirty') : 'unknown'; // without its own .git, Git would name the version of whatever repo is around it
+  const axe = (guide('checks/axe.min.js').match(/axe v([\d.]+)/) || [])[1] || 'unknown';
+  const file = path.join(outDir, 'versions.json'), seen = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : [];
+  const now = `ux-audit ${skill}, playwright-cli ${ask('playwright-cli --version')}, Node ${process.versions.node}, axe-core ${axe}`;
+  if (!seen.includes(now)) fs.writeFileSync(file, JSON.stringify([...seen, now], null, 1));
+}
+
+module.exports = { buildPrompts, fill, recordVersions };
 
 if (require.main === module) {
   const [out, ...agents] = process.argv.slice(2);
   if (!out || !agents.length) { console.error('usage: node build-prompts.cjs <output-dir> <agent> [<agent> ...]'); process.exit(2); }
-  try { console.log(buildPrompts(out, agents).join('\n')); } catch (err) { console.error(`build-prompts: ${err.message}`); process.exit(1); }
+  try { const lines = buildPrompts(out, agents); recordVersions(out); console.log(lines.join('\n')); } catch (err) { console.error(`build-prompts: ${err.message}`); process.exit(1); }
 }

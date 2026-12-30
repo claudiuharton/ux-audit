@@ -23,8 +23,8 @@ Loading this skill gives guidance by default. Loading it does not authorize the 
      with the app's host filled in (and `WRITES = true` only if you may save there).
   2. `PLAYWRIGHT_MCP_OUTPUT_DIR=<folder>/pw playwright-cli -s=ux-<run-tag>-guide-1 open
      --config=<skill-dir>/checks/browser.json` (for a phone, add `--device="iPhone SE (3rd gen)"`; for both sizes, open
-     a second session, `guide-2`), then the guard, then `goto <url>`. A screen behind a login needs RECONNAISSANCE.md
-     step 7 first, inside that folder.
+     a second session, `guide-2`), then the guard, then `goto <url>`. A screen behind a login needs
+     [RECONNAISSANCE.md](RECONNAISSANCE.md) step 7 first, inside that folder.
   3. Look at a screenshot before you read a snapshot, then do what the user would do there. For keyboards and screen
      readers use `checks/tab-walk.js`, `checks/ax-tree.js` and `checks/a11y-scan.js` (which needs axe-core loaded before
      `goto`, see its first lines). When a `--raw` command prints nothing or one fails with "modal state", the page is
@@ -202,7 +202,7 @@ observed on the page: in the keyboard path, the accessibility tree or the comput
 ### Respect the limits of simulation
 Studies of LLM-simulated users found that they finish more tasks than people and notice far fewer trouble spots
 ([Synthetic Cognitive Walkthrough](https://arxiv.org/html/2512.03568)), and that they explore less
-([AgentA/B](https://arxiv.org/abs/2504.09723)). Rating each screen with the full history in view predicts people's
+([AgentA/B](https://arxiv.org/html/2504.09723v4)). Rating each screen with the full history in view predicts people's
 trouble spots better (first source). Their preferences differed from people's in 44% of 78 tasks
 ([Distorted Perspectives](https://arxiv.org/html/2605.18311)). Therefore:
 - The lenses are deliberately extreme. They hunt for problems and don't stand in for your user population.

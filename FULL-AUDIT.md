@@ -1,5 +1,8 @@
 # Full audit
 
+Contents: Full audit setup · Write isolation · Full audit planning · Profiles · The plan needs a yes · Coverage and
+prior runs · Full audit workflow
+
 Read this file when entering full audit mode (SKILL.md, "Operating modes"). Everything in SKILL.md
 "Execution safety" and "Core principles" still applies.
 
@@ -9,7 +12,8 @@ Resolve these before reconnaissance:
 
 - **Preflight**: `playwright-cli --version` and `node --version` both work, a throwaway session opens and closes
   (`p=ux-preflight-$(openssl rand -hex 3); PLAYWRIGHT_MCP_OUTPUT_DIR=$(mktemp -d) playwright-cli -s=$p open &&
-  playwright-cli -s=$p close` in one command; if no browser is installed, say so and point to `playwright-cli
+  playwright-cli --raw -s=$p eval "navigator.userAgent"; playwright-cli -s=$p close` in one command, which also prints the
+  browser's version for `browser` in `run-metadata.json`; if no browser is installed, say so and point to `playwright-cli
   install-browser`), and you can send agents (Agent tool) and continue them (SendMessage, or the fallback in
   VALIDATION-AND-REPORTING.md). Without the Agent tool a full audit can't run here: say so and offer guidance mode. If
   this session asks the user before shell commands, tell them that every agent will wait at its first ones, so someone
@@ -45,7 +49,8 @@ The parent is the only writer of the shared files: `run-metadata.json`, `jobs.js
 `coverage-ledger.json`, `candidates.json`, `screens.md`, `findings.json`, `notes.json`, `verify-inputs/`,
 `severity-input.json`, `guard.js`, `guard-parity.js`, `guard-login.js`, `routes.json`, `locale.json`, `auth/` (create it
 with `mkdir -m 700`), `PLAN.md`, `prior-findings.json`, `report.json` and the three reports. Each agent writes only to
-its own folder (`agents/<agent-id>/`), where `build-prompts.cjs` first puts its `prompt.md`.
+its own folder (`agents/<agent-id>/`), where `build-prompts.cjs` first puts its `prompt.md`. That script also keeps
+`versions.json` (the versions of this skill and its tools, for the report): leave it as it is.
 
 `run-metadata.json` holds `run_id` (the folder's name), `run_tag`, `app`, `targets` (a list of `{url, env,
 allowed_hosts}`; `build-screens.cjs` skips steps on any other host), `build` ("dev build", "production build", or what
@@ -56,7 +61,8 @@ runs from), `login` (true or false), `do_not_open` (a list of routes), `writes` 
 `approved_writes` (the kinds they approved on staging, be it the first URL or the second; leave it out if none),
 `limits` (what else the user asked nobody to do, touch or report, in a sentence written to the agents; only this field
 reaches those who use the browser), `companions` (the selected ones), `tester_model` and `auditor_model` (which model the lens
-agents and the auditors ran on, such as `sonnet`) and `run_status` (`running` when written at the end of setup; at the end `complete` or `incomplete`).
+agents and the auditors ran on, such as `sonnet`), `own_model` (yours, which all others run on), `browser` (name and
+version from the preflight, such as `Chrome 159`) and `run_status` (`running` when written at the end of setup; at the end `complete` or `incomplete`).
 
 ## Full audit planning
 
@@ -126,7 +132,8 @@ give both sides before they answer:
   looks for missed ones, so a short report then says less about the app.
 
 If the request already names the model, take it and state its risk in the plan. With no answer, or no one to ask, use your
-own. With Sonnet, say in the report's `notes` that the auditors ran on a smaller model and may have missed problems.
+own. With Sonnet, `build-report.cjs` puts the warning into the report's limits, going by `auditor_model`: don't repeat it in
+`notes`.
 
 ### Coverage and prior runs
 

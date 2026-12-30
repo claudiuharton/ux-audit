@@ -1,5 +1,8 @@
 # Accessibility (a partial check against WCAG 2.2 A and AA)
 
+Contents: Core discipline · Keyboard and focus · Names, roles and structure · Forms and errors · Visual presentation ·
+Motion, timing and media · Universal moves · Validation rules
+
 #### When to use this file
 Always. The `a11y` lens (JOURNEYS.md) produces evidence from keyboard use and the accessibility tree. The `a11y` auditor uses
 this file on every journey screen.
