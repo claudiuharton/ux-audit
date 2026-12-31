@@ -53,11 +53,17 @@ hosts, and with a second URL also `guard-parity.js` with both (SKILL.md, "Hard o
      agents may save, make such records yourself, after the yes to the plan and before you send the agents (set `WRITES = true` in `guard.js` for
      that; for a comparison make the same ones on both addresses, under `guard-parity.js`), in the account that makes them, their names, or a note in them if they have none, starting with
      `<run-tag>-<agent-id>`: one for each lens agent, two for each verifier (it does the job, then checks), three for
-     `breaker` and its verifier (each test uses one up). If making them takes a payment or another step the audit never
-     does, or the app fails to save them, ask the user to make them, or hand out existing ones the user calls throwaway, new ones in every run:
+     `breaker` and its verifier (each test uses one up). If the app can't hold that many (a desk with 12 items
+     to lend), drop the spare ones first: each agent keeps one for each such job, and one record can serve two of its jobs,
+     such as extend, then return (the second job `needs` the first). Make the verifiers' ones just before Phase 4, all at
+     once, so that none waits for another. Make room only with the audit's own records, once their agents are done with
+     them, and with those the user calls throwaway: what else was there before the audit stays as it is. If that isn't
+     enough, ask the user which ones you may use. If making records takes a payment or another step the audit never does,
+     or the app fails to save them, ask the user to make them, or hand out existing ones the user calls throwaway, new
+     ones in every run:
      `"records": {"lens-expert-staff-w1": "order 1042", "lens-breaker-staff-w1": "orders 1043 to 1045"}` in the job
      (nothing but the records: the report lists them for the clean-up), the verifiers added in Phase 4. Of each state that agents
-     can't bring back, such as overdue, leave one record that no job gets: the verifiers have to see it too. A setting all agents
+     can't bring back, such as overdue, leave one record that no job gets and that you don't touch either: the verifiers have to see it too. A setting all agents
      share (opening hours, a price) is handed out the same way, a part for each, such as another weekday; where there are no parts (a profile), have each agent put the old value back;
    - `stop`: its **stop point** for staging (leave it out if there is just one address, a local one, and agents may save
      there; for a job that only reads, also one that ends at a login form, write just "none, this job saves nothing"):
