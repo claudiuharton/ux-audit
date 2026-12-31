@@ -5,7 +5,8 @@
 //   audit-<domain>-<n>                    agents/<id>/prompt.md (its share of the screens in screens.md, worst first)
 //   verify-<n>=<lens agent id>[:J-a,J-b]  agents/verify-<n>/prompt.md: step 1, the blind run (all jobs, or only those)
 //   check:verify-<n>=<lens agent id>      verify-inputs/verify-<n>.md: step 2, after its blind run, with verify-<n>.json: the records
-//                                         in candidates.json whose "verifier" it is
+//                                         in candidates.json whose "verifier" it is and that it has no record of in findings.json yet
+//                                         (it marks the parent's own open questions about them in findings.json: the answer takes their place)
 //   severity-1, critic-<n>                agents/<id>/prompt.md (severity-1 also gets severity-input.json)
 //   editor-<n>                            agents/<id>/prompt.md and input.json: its share of the unchecked fixes in findings.json, about 20
 // Reads run-metadata.json and jobs.json, and marks the units of a lens or audit agent in_progress in coverage-ledger.json. In a template {{name}} is a value, {{#a b}}...{{/}} stays when one of the tags is
@@ -39,6 +40,7 @@ function buildPrompts(outDir, wanted) {
   for (const p of [outDir, __dirname]) if (/\s/.test(p)) throw new Error(`"${p}" has a space in it, which breaks the agents' commands: use another folder`);
   const read = f => { try { return JSON.parse(fs.readFileSync(path.join(outDir, f), 'utf8')); } catch (err) { throw new Error(`${f}: ${err.message}`); } };
   const has = f => fs.existsSync(path.join(outDir, f));
+  const changed = f => has(f) ? fs.statSync(path.join(outDir, f)).mtimeMs : 0; // only a merge writes notes.json
   const meta = read('run-metadata.json'), [a, b] = meta.targets || [];
   for (const [k, ok] of Object.entries({ run_tag: /^[0-9a-f]{6}$/.test(meta.run_tag), start_dir: path.isAbsolute(meta.start_dir || ''), 'targets[0].url': a && a.url, 'targets[].env (lowercase letters, digits, - and _)': (meta.targets || []).every(t => /^[a-z0-9_-]+$/.test(t.env || '')), login: typeof meta.login === 'boolean', build: meta.build,
     'writes (none, local or approved)': ['none', 'local', 'approved'].includes(meta.writes), 'approved_writes (the kinds the user approved; leave it out if none)': meta.approved_writes ? /^\W*(?!(?:no|not|none|nothing|null|false)\b)\w/i.test(meta.approved_writes) : meta.writes !== 'approved', do_not_open: Array.isArray(meta.do_not_open) })) if (!ok) throw new Error(`run-metadata.json: ${k} is missing or wrong`);
@@ -119,19 +121,27 @@ function buildPrompts(outDir, wanted) {
         fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, 'repeats.txt'), right); // for step 2 and build-report.cjs
       } else {
         if (!has(`agents/${id}/steps.jsonl`)) throw new Error(`${id} has no steps.jsonl yet: its blind run comes first`);
-        const mine = read('candidates.json').filter(c => c.verifier === id), own = mine.find(c => (c.found_by || []).includes(id));
-        if (!mine.length) throw new Error(`no record in candidates.json has "verifier": "${id}"`);
+        if (changed(`agents/${id}/result.json`) > changed('notes.json')) throw new Error(`${id} has answered: run merge-results.cjs first`);
+        const cands = read('candidates.json'), found = has('findings.json') ? read('findings.json') : [], done = found.filter(f => f.verified_by === id).map(f => f.fingerprint);
+        const mine = cands.filter(c => c.verifier === id && !done.includes(c.fingerprint)), own = mine.find(c => (c.found_by || []).includes(id));
+        if (!mine.length) throw new Error(done.length ? `${id} has checked every record in candidates.json with "verifier": "${id}"` : `no record in candidates.json has "verifier": "${id}"`);
         if (own) throw new Error(`${id} found ${own.fingerprint} itself: give it to another verifier`);
         const two = b && L.lens !== 'parity' && mine.find(c => c.only_on); if (two) throw new Error(`${two.fingerprint} has only_on, so its verifier must see both addresses: give it to one that repeats a lens-parity agent`);
         const SHOWN = ['fingerprint', 'title', 'domain', 'only_on', 'heuristic', 'wcag', 'screen', 'element', 'journey', 'expected', 'observed', 'effect', 'needs_fresh_state', 'conditions', 'reproduction', 'evidence', 'found_by', 'prior']; // no severity and no fix: they would lead the verifier
         const rated = c => Math.max(0, ...(c.evidence || []).map(x => { const [, log, j, step] = String(x.ref).match(/^(agents\/lens-[^/]+\/steps\.jsonl)#(.+)\/(\d+)$/) || []; const l = (log && has(log) ? readLines(path.join(outDir, log)) : []).find(l => l && l.job === j && String(l.step) === step); return Math.max(Number(l?.confusion) || 0, Number(l?.b?.confusion) || 0); })); // "both rated it >= 4" makes a finding high
         fs.mkdirSync(path.join(outDir, 'verify-inputs'), { recursive: true });
         fs.writeFileSync(path.join(outDir, 'verify-inputs', `${id}.json`), JSON.stringify({ candidates: mine.map(c => { const why = (c.root_causes || [])[0] || {}; return { ...Object.fromEntries(SHOWN.filter(k => c[k] !== undefined).map(k => [k, c[k]])), heuristic: c.heuristic || why.heuristic, root_cause: why.cause, confusion: rated(c) || undefined }; }),
-          known: [...read('candidates.json').filter(c => c.verifier !== id), ...(has('prior-findings.json') ? read('prior-findings.json').filter(p => p.out_of_scope && p.verdict !== 'rejected') : [])].map(c => `${c.fingerprint}: ${c.title}`) }, null, 1)); // so that it doesn't report them as new
+          known: [...cands.filter(c => !mine.includes(c)), ...(has('prior-findings.json') ? read('prior-findings.json').filter(p => p.out_of_scope && p.verdict !== 'rejected') : [])].map(c => `${c.fingerprint}: ${c.title}`) }, null, 1)); // so that it doesn't report them as new
         const domains = [...new Set(mine.map(c => c.domain))], files = domains.map(d => d === 'agent' ? 'AI-AGENTS.md' : d === 'parity' ? 'RESILIENCE-AND-PERFORMANCE.md' : row('SCREEN-AUDITS.md', d)[1].match(/[A-Z-]+\.md/)[0]);
         const fresh = `auth/fresh-${L.role}.json`, others = [...new Set(read('jobs.json').map(j => j.role))].filter(r => r !== L.role && loggedIn(r) && has(`auth/${id}-${r}.json`)); // to compare what two logins see
-        text = fill(prompt('verify-2'), { ...base(id), companions: files.map(f => path.join(__dirname, f)).join(', '), 'job kinds': jobKinds([...jobs.ids, ...mine.map(c => c.journey?.job)]), 'fresh file': path.join(outDir, fresh), 'other logins': others.map(r => `${r}: ${path.join(outDir, 'auth', `${id}-${r}.json`)}`).join(', ') || 'none' }, new Set([L.lens, has(fresh) ? 'fresh' : 'no-fresh', ...(domains.includes('a11y') ? ['a11y'] : []), ...(loggedIn(L.role) || others.length ? ['roles'] : [])]));
+        text = fill(prompt('verify-2'), { ...base(id), companions: files.map(f => path.join(__dirname, f)).join(', '), 'job kinds': jobKinds([...jobs.ids, ...mine.map(c => c.journey?.job)]), 'fresh file': path.join(outDir, fresh), 'other logins': others.map(r => `${r}: ${path.join(outDir, 'auth', `${id}-${r}.json`)}`).join(', ') || 'none' }, new Set([L.lens, ...(done.length ? ['again'] : []), has(fresh) ? 'fresh' : 'no-fresh', ...(domains.includes('a11y') ? ['a11y'] : []), ...(loggedIn(L.role) || others.length ? ['roles'] : [])]));
         file = path.join(outDir, 'verify-inputs', `${id}.md`);
+        const open = found.filter(f => !f.verified_by && mine.some(c => c.fingerprint === f.fingerprint)); for (const f of open) f.second_look = id;
+        if (open.length) fs.writeFileSync(path.join(outDir, 'findings.json'), JSON.stringify(found, null, 1) + '\n');
+        const told = f => { try { return read(`agents/${id}/${f}`); } catch { return {}; } }, last = told('result.json');
+        if (Array.isArray(last.records)) { // its next answer holds only the new set: merge-results.cjs still reads the earlier records, the latest first. A broken answer stays, for the agent to overwrite
+          fs.writeFileSync(path.join(dir, 'result-old.json'), JSON.stringify({ ...last, records: [...last.records, ...(told('result-old.json').records || [])] })); fs.rmSync(path.join(dir, 'result.json'));
+        }
       }
     } else if (/^audit-[a-z0-9]+-\d+(?:r\d+)?$/.test(id)) {
       const [, domain, n] = id.match(/^audit-(.+)-(\d+)(?:r\d+)?$/), [, companion, rubric] = row('SCREEN-AUDITS.md', domain);
@@ -159,7 +169,6 @@ function buildPrompts(outDir, wanted) {
       if (!mine.length) throw new Error(n ? `${all.length} fixes are unchecked: that takes editor-${past + 1}${n > 1 ? ` to editor-${past + n}` : ''}, not ${id}` : 'every fix has been checked');
       const first = +id.slice(7) === 1 || (k === 1 && !every.some(f => f.edited_by === 'editor-1')); // it reads the report too
       const line = f => `${f.fingerprint} | ${f.severity || 'open question'}${f.part_of ? `, part of ${f.part_of}` : ''} | ${f.title} | ${String((f.fix || {}).change || '').slice(0, 200)} | ${(f.fix || {}).location || 'no file'}`;
-      const changed = f => has(f) ? fs.statSync(path.join(outDir, f)).mtimeMs : 0; // only a merge writes notes.json
       const late = (has('agents') ? fs.readdirSync(path.join(outDir, 'agents')) : []).find(a => /^editor-\d+$/.test(a) && changed(`agents/${a}/result.json`) > changed('notes.json'));
       if (late) throw new Error(`${late} has answered: run merge-results.cjs first, then validate.cjs says who is missing`);
       fs.mkdirSync(dir, { recursive: true }); if (has(`agents/${id}/result.json`)) fs.renameSync(path.join(dir, 'result.json'), path.join(dir, 'result-old.json')); // its answer came too late, and must not count as the new one

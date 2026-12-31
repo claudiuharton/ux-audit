@@ -1,7 +1,7 @@
 # Validation, Structured Output and Reporting
 
-Contents: Phase 4, validate every candidate · Severity: three separate ratings · Phase 5, `findings.json` · Phase 6, the
-reports
+Contents: Phase 4, validate every candidate · The second look · Severity: three separate ratings · Phase 5,
+`findings.json` · Phase 6, the reports
 
 ### Phase 4: Independently validate every candidate
 
@@ -28,9 +28,7 @@ step 7); the user logs in again only for expired ones.
   first merge each one that another record already describes into that record (JOURNEYS.md, "Duplicates"). The rest form
   one last group (two, if over 10) for the spare verifier, as the lens and role most of them came from: copy it a
   session file now, and set aside records if its jobs use some up. It re-runs blind those of their jobs that this role
-  has, and checks them all. With no verifier left for one, as for what the spare one finds itself, write it into
-  `findings.json` as `needs_validation` (record-examples.json shows the shape) with blocker "seen by one agent only" and
-  no `verified_by`.
+  has, and checks them all. What is left over, or comes up later, gets a second look (below).
 - Stay within the planned verifiers. If they don't stretch, prioritize candidates from failed
   and abandoned jobs, then high confusion, and mark the rest incomplete.
 - A verifier must not have found any of the candidates it checks. Prior confirmed findings on unchanged
@@ -62,7 +60,25 @@ one that only looked unfinished, and can apply the severity anchors.
 
 The parent rejects any record whose `verified_by` is in its `found_by`. A missing or malformed `result.json` goes to
 a new verifier if a planned one is left. Candidates still unverified at the end stay out of `findings.json`, and the run
-becomes `incomplete`; only the late finds above go in as `needs_validation`.
+becomes `incomplete`; only what the second look leaves open goes in as `needs_validation`.
+
+#### The second look: no problem rests on one agent's word
+
+Phase 4 ends when every problem has been checked by an agent that didn't find it. After the spare verifier, two kinds are
+left: what it found itself, and what you noticed after giving out the candidates, such as two pages that disagree (put
+that into `candidates.json` first, with `found_by` `["recon"]`). Give both to a verifier that has already run, found none
+of them and has a login that reaches their screens; take a second one only if you must. Set `verifier` and `severity`, run
+`check:verify-<n>` again and send that verifier the line. Its input now holds only what it has no record of yet, and its
+blind run still counts, so this takes no new verifier and fits any cap. If the problem is already in `findings.json` as
+open, the answer takes that record's place. Do it right away, while the data a problem needs is still in the app. If that
+is gone, choose a verifier whose own pictures show the problem.
+
+What turns up later, such as a polish point an editor calls a problem, gets the same. Then `severity-1` rates just those,
+as after a doubt (below), and an editor checks their fixes. Two kinds stay open: what a second look itself turns up, and
+what nobody else can check (the only verifier that sees both addresses found it, or a login has expired and nobody can
+renew it). Write those into `findings.json` as `needs_validation` (record-examples.json shows the shape) with blocker
+"seen by one agent only" and no `verified_by`, and say why in the report's `notes`. A re-check of earlier findings gives
+no second looks: what is new there stays open (FULL-AUDIT.md, "Coverage and prior runs").
 
 #### Severity: three separate ratings
 
@@ -143,9 +159,8 @@ what takes judgment.
    - `session`: at most 6 tasks for one sitting, chosen to settle the open questions and the most severe problems.
      `null` only when there is nothing to ask, or after a re-check of earlier findings.
    - `polish`: from the agents' `polish` notes, each point once, no praise and nothing about the tools, and nothing that
-     breaks a WCAG criterion of level A or AA: that is a problem. With no checker left, record it as `needs_validation`
-     with blocker "seen by one agent only", and name it in the `fingerprints` of its screen's unit in the ledger (status
-     `candidate`). Those that start with "Different:" go into `differences`.
+     breaks a WCAG criterion of level A or AA: that is a problem and gets a second look (Phase 4). Those that start with
+     "Different:" go into `differences`.
    - `summary`: what to fix first follows severity, or say why not (step 5 compares it with the table). No real users
      took part, so never write that something has already happened to them. With a second URL, say which version is
      worse where, which problems both have, what nobody compared (signing in, a job left out) and, if one is about to
@@ -168,8 +183,9 @@ what takes judgment.
    since they open no browser, then run `merge-results.cjs` and the validator again: what they changed goes into
    `findings.json`, each record once, so your own changes afterwards stay. Read their reasons (`why` in
    `agents/editor-<n>/result.json`) and take back what the evidence doesn't bear out. In `notes.json`, `texts` says what
-   to correct in `report.json`; `patterns`, one mistake behind several problems, goes into the report by itself, unless
-   `report.json` has a `patterns` list of its own. If the cap leaves no agent for one, follow its `prompt.md` yourself
+   to correct in `report.json`, and which polish point is a problem that needs a second look (Phase 4); `patterns`, one
+   mistake behind several problems, goes into the report by itself, unless `report.json` has a `patterns` list of its
+   own. If the cap leaves no agent for one, follow its `prompt.md` yourself
    and put `"by": "parent"` into its `result.json`, so that the report counts no agent for it. With only one version's
    source, say so in `notes`.
 4. Run `node <skill-dir>/build-report.cjs <output-dir>`. It writes `REPORT.md`, `FINDINGS-DETAIL.md` and

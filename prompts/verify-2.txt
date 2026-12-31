@@ -1,4 +1,5 @@
-STEP 2: CHECK. You may now also read {{output-dir}}/verify-inputs/{{agent-id}}.json, the example records in
+STEP 2: CHECK. {{#again}}You have already checked a first set, and that answer is taken over. The input now holds only what you have no
+record of yet: check just that, without repeating your jobs. {{/}}You may now also read {{output-dir}}/verify-inputs/{{agent-id}}.json, the example records in
 {{skill-dir}}/record-examples.json, and the "- **class**" names in {{companions}}.
 Still write only inside {{agent-dir}}. The jobs these come from, and what counts as done:
 {{job kinds}}
@@ -44,7 +45,10 @@ input says otherwise, correct "title" and "observed" too, and "domain": parity f
   build or field data can settle it. Name the exact blocker and give a validation_plan
   ([{method, participants, task, success_signal}]).
 - rejected: doesn't reproduce, was caused by an agent (for example a mistyped command or a guessed URL), or is
-  pure taste. Give the reason. A regression check is rejected only as described above, with prior "fixed".
+  pure taste. Give the reason. If the data it needs is gone by now (somebody has closed the overdue record), that alone is no
+  reason: look for the problem in the pictures and the log of your blind run, which count as seen by you. If they don't show
+  it either, use needs_validation and name what is missing as the blocker. A regression check is rejected only as described
+  above, with prior "fixed".
 For confirmed only:
 - severity, using these anchors (core or secondary: see the jobs above; a candidate's "confusion" is the highest rating
   its finders gave there, yours is in your step log):

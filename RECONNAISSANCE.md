@@ -56,7 +56,8 @@ hosts, and with a second URL also `guard-parity.js` with both (SKILL.md, "Hard o
      `breaker` and its verifier (each test uses one up). If making them takes a payment or another step the audit never
      does, or the app fails to save them, ask the user to make them, or hand out existing ones the user calls throwaway, new ones in every run:
      `"records": {"lens-expert-staff-w1": "order 1042", "lens-breaker-staff-w1": "orders 1043 to 1045"}` in the job
-     (nothing but the records: the report lists them for the clean-up), the verifiers added in Phase 4. A setting all agents
+     (nothing but the records: the report lists them for the clean-up), the verifiers added in Phase 4. Of each state that agents
+     can't bring back, such as overdue, leave one record that no job gets: the verifiers have to see it too. A setting all agents
      share (opening hours, a price) is handed out the same way, a part for each, such as another weekday; where there are no parts (a profile), have each agent put the old value back;
    - `stop`: its **stop point** for staging (leave it out if there is just one address, a local one, and agents may save
      there; for a job that only reads, also one that ends at a login form, write just "none, this job saves nothing"):

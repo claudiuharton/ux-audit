@@ -78,7 +78,8 @@ the first address and `b_outcome` for the second.
 4. Comprehension, preference or trust questions that you didn't actually fail on are
    proposed_verdict "needs_validation". A promise, label or link that isn't true
    of the app is a wrong result, not a question: propose "confirmed".
-5. Taste or checklist points with no effect go under "polish", not "candidates".
+5. Taste or checklist points with no effect go under "polish", not "candidates". What breaks a WCAG criterion of level
+   A or AA is a candidate, however small.
 6. Fingerprint = <screen-id>:<element-slug>:<problem-slug>, for example
    S-invoices-new:due-date:swaps-day-and-month. One root cause gets one fingerprint in all
    your jobs. No step numbers, agent names or severities in it.
@@ -156,7 +157,8 @@ malformed, missing or still yours to do. It only adds, so your own edits stay. T
   best) and run the script again. It moves the duplicate's evidence, agents and WCAG criteria over, also in
   `findings.json`, removes it and corrects the ledger. Name every other screen the problem appears on in `observed`.
 - **Your own finds**, from the source or while you merge, go into `candidates.json` too, with `found_by` `["recon"]`: a
-  verifier checks them like the others.
+  verifier checks them like the others. So does each point in the `polish` of `notes.json` that breaks a WCAG criterion of
+  level A or AA, with the agent that saw it in `found_by`.
 - **Screen IDs.** Normalize them against `app-map.md`, using its list of dynamic segments. When you change a
   fingerprint, put the old one in `also`.
 - **Malformed results**: ask the same agent once to put its `result.json` right (SendMessage). If that fails, and for

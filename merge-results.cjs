@@ -42,7 +42,12 @@ function merge(outDir) {
   const cands = has('candidates.json') ? read('candidates.json') : [], before = cands.length, found = has('findings.json') ? read('findings.json') : [];
   const find = fp => cands.find(c => c.fingerprint === fp || (c.also || []).includes(fp)), waits = fp => found.some(f => [fp, (find(fp) || {}).fingerprint].includes(f.fingerprint) && f.verdict !== 'rejected' && f.fix && !f.edited_by);
   const again = id => ids.some(x => x > id && x.replace(/r\d+$/, '') === id.replace(/r\d+$/, '')) || (/^editor-/.test(id) && has(`agents/${id}/input.json`) && !read(`agents/${id}/input.json`).yours.some(y => waits(y.fingerprint))); // sent once more, as -w1r1, or another editor has done its share
-  const results = ids.flatMap(id => { try { return [[id, check(id, read(`agents/${id}/result.json`))]]; } catch (err) { if (!again(id)) say.push(`malformed, ask ${id} again: ${err.message}`); return []; } });
+  const whole = id => { // a checker that had a second look has its earlier records in result-old.json: of two on one problem, the later one counts
+    const r = check(id, read(`agents/${id}/result.json`)), old = `agents/${id}/result-old.json`;
+    if (/^verify-/.test(id) && has(old)) for (const x of read(old).records) try { if (!(r.records ||= []).some(y => y.fingerprint === x.fingerprint)) { check(id, { records: [x] }); r.records.push(x); } } catch { /* malformed: said when it came in */ }
+    return r;
+  };
+  const results = ids.flatMap(id => { try { return [[id, whole(id)]]; } catch (err) { if (!again(id)) say.push(`malformed, ask ${id} again: ${err.message}`); return []; } });
   const quiet = (has('agents') ? fs.readdirSync(at('agents')) : []).filter(d => /^(lens|audit|verify|severity|editor)-/.test(d) && !ids.includes(d) && !again(d)); if (quiet.length) say.push(`no result yet from ${quiet.join(', ')}`);
   const of = re => results.filter(([id]) => re.test(id));
 
@@ -138,12 +143,13 @@ function merge(outDir) {
   if (records.length || found.length) {
     const rated = (results.find(([id]) => id === 'severity-1') || [])[1] || [];
     for (const r of records) {
-      const c = find(r.fingerprint), twin = found.find(f => f.fingerprint === r.fingerprint);
-      if (twin && (twin.verified_by === r.verified_by || level(r) === level(twin))) continue; // merged before, or they agree
-      if (twin && !(named(r) && level(r) > level(twin) && asReported(twin))) { say.push(`${r.fingerprint}: ${twin.verified_by || 'findings.json'} has it as ${twin.verdict}, ${r.verified_by} as ${r.verdict}. The first counts. If the second is right, ${settle(r.verified_by)}`); continue; } // what the parent changed by hand stays
+      const c = find(r.fingerprint), twin = found.find(f => f.fingerprint === r.fingerprint), asked = twin && !twin.verified_by && twin.second_look === r.verified_by; // the parent's own open question, given to this checker since
+      if (twin && !asked && (twin.verified_by === r.verified_by || level(r) === level(twin))) continue; // merged before, or they agree
+      if (twin && !asked && !(named(r) && level(r) > level(twin) && asReported(twin))) { say.push(`${r.fingerprint}: ${twin.verified_by || 'findings.json'} has it as ${twin.verdict}, ${r.verified_by} as ${r.verdict}. The first counts. If the second is right, ${settle(r.verified_by)}`); continue; } // what the parent changed by hand stays
       const why = c && (c.root_causes || [])[0], breaks = r.wcag || (c && c.wcag); // a verifier's [] stands: it breaks none
       if (!c) { say.push(`${r.verified_by} returned ${r.fingerprint}, which is not in candidates.json`); continue; }
-      if (twin) { found.splice(found.indexOf(twin), 1); say.push(`${r.fingerprint}: ${r.verdict} by ${r.verified_by} counts now, no longer ${twin.verdict} by ${twin.verified_by}. What you had changed in it (title, fix, part_of) is gone. If ${twin.verified_by} was right, ${settle(twin.verified_by)}`); }
+      if (twin) found.splice(found.indexOf(twin), 1);
+      if (twin && !asked) say.push(`${r.fingerprint}: ${r.verdict} by ${r.verified_by} counts now, no longer ${twin.verdict} by ${twin.verified_by}. What you had changed in it (title, fix, part_of) is gone. If ${twin.verified_by} was right, ${settle(twin.verified_by)}`);
       const by = (c.found_by || []).filter(id => id !== r.verified_by), base = { ...r, only_on: r.only_on ?? c.only_on, journey: r.journey === undefined ? c.journey || null : r.journey }, met = by.filter(id => /^verify-\d+$/.test(id));
       if (r.verdict === 'rejected' && met.length && met.length < by.length) say.push(`${met.join(', ')} met ${r.fingerprint}, which ${r.verified_by} rejected: ${LOOK}`); // a find that only verifiers reported was checked for that very reason
       if (r.verdict !== 'rejected' && r.found_by) add(base, { ...c, wcag: undefined }, by); // who reported it, also since the verifier got its input
