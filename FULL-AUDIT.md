@@ -188,8 +188,8 @@ If there is no prior run, say so. Never imply that one run covers the whole app.
 3. **Screen audits**: `node <skill-dir>/build-screens.cjs <output-dir>` builds the screen pack, then domain
    auditors apply rubrics. See [SCREEN-AUDITS.md](SCREEN-AUDITS.md), [HEURISTICS.md](HEURISTICS.md) and the
    selected companions.
-4. **Candidate validation**: verifiers run blind first, and only then receive the candidates. See
-   [VALIDATION-AND-REPORTING.md](VALIDATION-AND-REPORTING.md).
+4. **Candidate validation**: verifiers run blind first, and only then receive the candidates. It ends when no problem
+   rests on one agent's word. See [VALIDATION-AND-REPORTING.md](VALIDATION-AND-REPORTING.md).
 5. **Structured output**: `merge-results.cjs` writes `findings.json`; edit what takes judgment and run
    `node <skill-dir>/validate.cjs <output-dir>/findings.json --ledger <output-dir>/coverage-ledger.json --complete`
    (add `--prior <output-dir>/prior-findings.json` when there is one)

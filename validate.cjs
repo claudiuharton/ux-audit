@@ -137,7 +137,7 @@ function validateFindings(records, { skillDir = __dirname, baseDir = null, prior
     if (!str(r.fingerprint) || !FP.test(r.fingerprint)) e('bad fingerprint');
     else if (seen.has(r.fingerprint)) e('duplicate fingerprint'); else seen.add(r.fingerprint);
     if (!str(r.title)) e('title required');
-    const alone = r.verdict === 'needs_validation' && r.blocker === 'seen by one agent only' && !('verified_by' in r); // no verifier was left for it
+    const alone = r.verdict === 'needs_validation' && r.blocker === ALONE && !('verified_by' in r); // no second look settled it
     if (!alone && (!str(r.verified_by) || !/^verify-\d+$/.test(r.verified_by))) e('verified_by must be a verifier id (verify-<n>)');
     if ('found_by' in r && Array.isArray(r.found_by) && r.found_by.includes(r.verified_by)) e('verified_by must not be one of found_by (independent verification)');
     if ('prior' in r && !PRIOR.includes(r.prior)) e(`prior must be one of ${PRIOR}`);
@@ -218,10 +218,12 @@ const RULES = {
   not_applicable: { owned: false, evidence: false, fingerprints: false, unresolved: true },
 };
 
+const ALONE = 'seen by one agent only', isRecheck = (units, prior) => Array.isArray(prior) && prior.length > 0 && units.every(u => u && u.status === 'out_of_scope'); // the user only wanted the earlier findings checked again: no job had to run
+
 function validateLedger(units, { findings = null, complete = false, baseDir = null, prior = null } = {}) {
   const errs = [];
   if (!Array.isArray(units)) return ['coverage-ledger.json must be a JSON array'];
-  const recheck = Array.isArray(prior) && prior.length > 0 && units.every(u => u && u.status === 'out_of_scope'); // the user only wanted the earlier findings checked again: no job had to run
+  const recheck = isRecheck(units, prior);
   if (complete && units.length === 0 && !recheck) return ['run claimed complete but the ledger is empty'];
   const ids = new Set();
   const known = Array.isArray(findings) ? new Set(findings.map(f => f && f.fingerprint)) : null;
@@ -321,8 +323,10 @@ function main(argv) {
     const [input, result] = ['input.json', 'result.json'].map(f => path.join(sent, d, f));
     return /^editor-\d+$/.test(d) && fs.existsSync(input) && !fs.existsSync(result) && JSON.parse(fs.readFileSync(input, 'utf8')).yours.some(y => open.some(f => f.fingerprint === y.fingerprint));
   });
+  const alone = ledgerPath && isRecheck(ledger, prior) ? [] : (findings || []).filter(f => f.verdict === 'needs_validation' && f.blocker === ALONE && !f.verified_by).map(f => f.fingerprint);
   const editors = Math.ceil(unread / 20), past = Math.max(0, ...(findings || []).map(f => +String(f.edited_by).slice(7) || 0));
   return { code: 0, out: ['OK', ...shared, ...(findings ? [`${c.length} confirmed (${[...SEV].reverse().map(s => `${n(f => f.severity === s)} ${s}`).join(', ')}); ${n(inUse)} seen while doing a job, ${n(f => !inUse(f))} by inspection only; the verifier hit ${n(f => f.hit_blind)} before it saw them; ${findings.filter(f => f.verdict === 'needs_validation').length} need real users`] : []),
+    ...(alone.length ? [`only one agent saw ${alone.join(', ')}. Unless that was during a second look, or nobody else can check it, give each a second look now (VALIDATION-AND-REPORTING.md, Phase 4)`] : []),
     ...(unread ? [`${unread} fix${unread > 1 ? 'es' : ''} no editor has checked yet: ${busy.length ? `wait for ${busy.join(', ')}. Only if one is lost, ` : 'once report.json is written, '}send editor-${past + 1}${editors > 1 ? ` to editor-${past + editors}` : ''} (VALIDATION-AND-REPORTING.md, Phase 6)`] : [])] };
 }
 
